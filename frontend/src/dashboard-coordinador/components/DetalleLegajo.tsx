@@ -15,7 +15,6 @@ import {
   type DocumentoConEstado,
 } from "@/shared/types/types";
 import { useAuth } from "@/shared/auth/authContext";
-import { isApiError } from "@/shared/api/client";
 import { DetalleLegajoCPR } from "./VistaLegajoCPR";
 
 export default function DetalleLegajo({ id: idProp }: { id?: string } = {}) {
@@ -51,9 +50,8 @@ function DetalleLegajoCompleto({ id: idProp }: { id?: string }) {
   const descargarDocumento = useDescargarDocumento();
   const exportarPdf = useExportarLegajoPdf();
 
-  // "Todavía no hay trabajo final" puede llegar como 404: no es un error de la pantalla
-  const trabajoNoExiste = isErrorTrabajo && isApiError(errorTrabajo) && errorTrabajo.isNotFound;
-  const errorTrabajoReal = isErrorTrabajo && !trabajoNoExiste;
+  // La ausencia de trabajo llega como null; cualquier error debe mostrarse.
+  const errorTrabajoReal = isErrorTrabajo;
 
   const iniciales = `${legajo?.nombre[0] || ""}${legajo?.apellido[0] || ""}`.toUpperCase();
   const [docSeleccionado, setDocSeleccionado] = useState<DocumentoConEstado | null>(null);

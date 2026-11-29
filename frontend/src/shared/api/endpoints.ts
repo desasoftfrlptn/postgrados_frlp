@@ -284,12 +284,13 @@ export const periodosApi = {
 
 // Solo el CPR carga el trabajo final (el backend responde 403 a otros roles).
 export const trabajoFinalApi = {
-  // null si el legajo todavía no tiene trabajo final (404 o null en el body)
+  // Solo el 404 específico de trabajo no registrado representa ausencia de trabajo.
   obtener: async (legajoId: string): Promise<TrabajoFinal | null> => {
     try {
       return await api.get<TrabajoFinal | null>(`/legajos/${enc(legajoId)}/trabajo-final`);
     } catch (error) {
-      if (error instanceof ApiError && error.isNotFound) return null;
+      if (error instanceof ApiError && error.isNotFound &&
+          error.message === "El legajo no tiene un trabajo final registrado") return null;
       throw error;
     }
   },
