@@ -148,6 +148,46 @@ async def test_cpr_consulta_minima_sin_ampliar_otros_permisos(entorno):
     assert cambio.status_code == 200 and cambio.json()["titulo"] == "Tesis actualizada"
 
 
+async def test_riesgo_paginacion_filtros_y_datos_persistidos(entorno):
+    client, db, _ = entorno
+    primera = await cohorte(db)
+    segunda = await cohorte(db)
+    coordinador = await usuario(db, "coordinador")
+    cpr = await usuario(db, "cpr")
+    rojos = []
+    for indice in range(5):
+        item = await legajo(db, primera.id if indice < 4 else segunda.id,
+                            carrera="Doctorado" if indice == 3 else "Maestria", semaforo="ROJO")
+        item.apellido = f"Prueba {indice}"
+        rojos.append(item)
+    verde = await legajo(db, primera.id, semaforo="VERDE")
+    await db.commit()
+    headers = auth(coordinador)
+    ids = []
+    for page in (1, 2, 3):
+        r = await client.get(f"graduacion/en-riesgo?page={page}&limit=2", headers=headers)
+        assert r.status_code == 200
+        assert (r.json()["total"], r.json()["pages"], r.json()["page"]) == (5, 3, page)
+        ids.extend(item["id"] for item in r.json()["data"])
+    assert len(ids) == len(set(ids)) == 5
+    assert set(ids) == {str(item.id) for item in rojos}
+    assert str(verde.id) not in ids
+
+    filtro = await client.get(f"graduacion/en-riesgo?cohorte_id={primera.id}&tipo_carrera=Doctorado", headers=headers)
+    assert filtro.status_code == 200
+    assert filtro.json()["total"] == 1 and filtro.json()["data"][0]["id"] == str(rojos[3].id)
+    vacio = await client.get(f"graduacion/en-riesgo?cohorte_id={segunda.id}&tipo_carrera=Doctorado", headers=headers)
+    assert vacio.json()["data"] == [] and vacio.json()["pages"] == 0
+    assert (await client.get("graduacion/en-riesgo")).status_code == 401
+    assert (await client.get("graduacion/en-riesgo", headers=auth(cpr))).status_code == 403
+
+    rojos[0].semaforo = "VERDE"
+    await db.commit()
+    actualizado = await client.get("graduacion/en-riesgo", headers=headers)
+    assert actualizado.json()["total"] == 4
+    assert str(rojos[0].id) not in {item["id"] for item in actualizado.json()["data"]}
+
+
 async def documento(db, legajo_id, carpeta):
     archivo = carpeta / (uuid4().hex + ".pdf")
     writer = PdfWriter(); writer.add_blank_page(width=595, height=842)
