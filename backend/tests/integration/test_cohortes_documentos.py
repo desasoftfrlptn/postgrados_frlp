@@ -99,6 +99,55 @@ async def legajo(db, cohorte_id, *, owner=None, estado="PENDIENTE", carrera="Mae
     return obj
 
 
+async def test_cpr_consulta_minima_sin_ampliar_otros_permisos(entorno):
+    client, db, carpeta = entorno
+    c = await cohorte(db)
+    l = await legajo(db, c.id, estado="ACTIVO")
+    archivo = await documento(db, l.id, carpeta)
+    cpr = await usuario(db, "cpr")
+    coordinador = await usuario(db, "coordinador")
+    docente = await usuario(db, "docente")
+    cabecera = auth(cpr)
+    campos = {"id", "numero_legajo", "nombre", "apellido", "cohorte_id", "carrera_elegida", "tipo_carrera", "estado"}
+
+    lista = await client.get("legajos", headers=cabecera)
+    assert lista.status_code == 200
+    assert set(lista.json()["data"][0]) == campos
+    detalle = await client.get(f"legajos/{l.id}", headers=cabecera)
+    assert detalle.status_code == 200
+    assert set(detalle.json()) == campos
+    assert (await client.get("legajos?dni=12345678", headers=cabecera)).status_code == 403
+    assert (await client.get("legajos?solicita_beca=true", headers=cabecera)).status_code == 403
+    assert (await client.get("legajos")).status_code == 401
+    assert (await client.get(f"legajos/{l.id}")).status_code == 401
+    assert (await client.get("legajos", headers=auth(docente))).status_code == 403
+    assert (await client.get(f"legajos/{l.id}", headers=auth(docente))).status_code == 403
+    assert "dni" in (await client.get(f"legajos/{l.id}", headers=auth(coordinador))).json()
+    assert "dni" in (await client.get("legajos", headers=auth(coordinador))).json()["data"][0]
+
+    assert (await client.get(f"legajos/{l.id}/exportar-pdf", headers=cabecera)).status_code == 403
+    assert (await client.get(f"legajos/{l.id}/documentos", headers=cabecera)).status_code == 403
+    assert (await client.get(f"documentos/{archivo.id}/download", headers=cabecera)).status_code == 403
+    assert (await client.patch(f"legajos/{l.id}/documentos/{archivo.id}", headers=cabecera,
+                               json={"accion": "APROBAR"})).status_code == 403
+    assert (await client.get("legajos/exportar", headers=cabecera)).status_code == 403
+    assert (await client.patch(f"legajos/{l.id}/estado", headers=cabecera,
+                               json={"estado": "BAJA", "comentario": "prueba"})).status_code == 403
+    assert (await client.patch(f"legajos/{l.id}", headers=cabecera, json={"nombre": "Otro"})).status_code == 405
+    assert (await client.delete(f"legajos/{l.id}", headers=cabecera)).status_code == 405
+    await db.refresh(l)
+    assert l.estado == "ACTIVO" and l.nombre == "API"
+    assert await db.scalar(select(func.count()).select_from(AuditoriaLegajo).where(AuditoriaLegajo.legajo_id == l.id)) == 0
+
+    trabajo = {"tipo": "Maestria", "titulo": "Tesis", "director": "Directora",
+               "fecha_cpr": "2026-11-01", "numero_resolucion": "123"}
+    alta = await client.post(f"legajos/{l.id}/trabajo-final", headers=cabecera, json=trabajo)
+    assert alta.status_code == 201
+    assert (await client.get(f"legajos/{l.id}/trabajo-final", headers=cabecera)).status_code == 200
+    cambio = await client.patch(f"trabajos-finales/{alta.json()['id']}", headers=cabecera, json={"titulo": "Tesis actualizada"})
+    assert cambio.status_code == 200 and cambio.json()["titulo"] == "Tesis actualizada"
+
+
 async def documento(db, legajo_id, carpeta):
     archivo = carpeta / (uuid4().hex + ".pdf")
     writer = PdfWriter(); writer.add_blank_page(width=595, height=842)

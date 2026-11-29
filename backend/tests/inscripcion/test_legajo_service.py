@@ -90,8 +90,13 @@ async def test_observar_exige_comentario(repo):
     with pytest.raises(ReglaNegocioInvalida): await LegajoService(repo).cambiar_estado(repo.legajo.id, nuevo_estado="OBSERVADO", comentario=" ", usuario_email="c", usuario_rol="COORDINADOR")
 
 @pytest.mark.asyncio
-async def test_cambiar_estado_rechaza_rol_no_coordinador(repo):
-    with pytest.raises(AccesoDenegado): await LegajoService(repo).cambiar_estado(repo.legajo.id, nuevo_estado="OBSERVADO", comentario="Motivo", usuario_email="d", usuario_rol="DOCENTE")
+@pytest.mark.parametrize("rol", ["CPR", "DOCENTE", "ESTUDIANTE", "ADMIN"])
+async def test_cambiar_estado_rechaza_rol_no_coordinador(repo, rol):
+    with pytest.raises(AccesoDenegado):
+        await LegajoService(repo).cambiar_estado(repo.legajo.id, nuevo_estado="OBSERVADO", comentario="Motivo", usuario_email="d", usuario_rol=rol)
+    assert repo.legajo.estado == "EN_REVISION"
+    assert repo.auditorias == []
+    repo.guardar.assert_not_awaited()
 
 @pytest.mark.asyncio
 async def test_cambiar_estado_rechaza_transicion_invalida(repo):

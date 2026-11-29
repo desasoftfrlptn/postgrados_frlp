@@ -93,6 +93,28 @@ class LegajoPagina(BaseModel):
     total: int
     pages: int
 
+
+class LegajoCPRResponse(BaseModel):
+    """Datos mínimos para identificar el legajo y registrar un trabajo final."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    numero_legajo: str | None
+    nombre: str
+    apellido: str
+    cohorte_id: UUID
+    carrera_elegida: str
+    tipo_carrera: str | None
+    estado: str
+
+
+class LegajoCPRPagina(BaseModel):
+    data: list[LegajoCPRResponse]
+    page: int
+    limit: int
+    total: int
+    pages: int
+
 class CrearPeriodoRequest(BaseModel):
     fecha_abre: date
     fecha_cierra: date | None = None

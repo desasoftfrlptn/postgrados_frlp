@@ -16,8 +16,14 @@ import {
 } from "@/shared/types/types";
 import { useAuth } from "@/shared/auth/authContext";
 import { isApiError } from "@/shared/api/client";
+import { DetalleLegajoCPR } from "./VistaLegajoCPR";
 
 export default function DetalleLegajo({ id: idProp }: { id?: string } = {}) {
+  const { user } = useAuth();
+  return user?.rol === "cpr" ? <DetalleLegajoCPR id={idProp} /> : <DetalleLegajoCompleto id={idProp} />;
+}
+
+function DetalleLegajoCompleto({ id: idProp }: { id?: string }) {
   const { user: currentUser } = useAuth();
   const routeParams = useParams();
   const id = idProp || routeParams.id;

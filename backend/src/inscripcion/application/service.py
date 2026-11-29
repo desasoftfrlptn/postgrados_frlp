@@ -66,13 +66,17 @@ class LegajoService:
         }
 
     async def obtener_legajo(self, legajo_id: UUID, *, usuario_email: str,
-                             usuario_rol: str, usuario_id=None, enlace_legajo_id=None):
+                             usuario_rol: str, usuario_id=None, enlace_legajo_id=None,
+                             permitir_cpr=False):
         legajo = await self._repository.obtener_por_id(legajo_id)
         if legajo is None:
             raise LegajoNoEncontrado("Legajo no encontrado")
         es_dueno = (usuario_id is not None and legajo.usuario_id == usuario_id)
         es_enlace = (enlace_legajo_id is not None and legajo.id == enlace_legajo_id)
-        if usuario_rol.upper() != "COORDINADOR" and not es_dueno and not es_enlace:
+        es_personal_autorizado = usuario_rol.upper() == "COORDINADOR" or (
+            permitir_cpr and usuario_rol.upper() == "CPR"
+        )
+        if not es_personal_autorizado and not es_dueno and not es_enlace:
             raise AccesoDenegado("No tiene permisos para consultar este legajo")
         return legajo
 
