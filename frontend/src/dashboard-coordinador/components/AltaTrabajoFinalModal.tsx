@@ -4,6 +4,7 @@ import { Input } from "@/shared/components/Input";
 import { Button } from "@/shared/components/Button";
 import { useCrearTrabajoFinal } from "../hooks/useTrabajoFinal";
 import { isApiError } from "@/shared/api/client";
+import { erroresDeTrabajoFinal } from "./erroresTrabajoFinal";
 import type { Rol, TipoTrabajoFinal } from "@/shared/types/types";
  
 const TIPOS: { value: TipoTrabajoFinal; label: string }[] = [
@@ -53,8 +54,8 @@ export function AltaTrabajoFinalModal({
     const errores: Record<string, string> = {};
     if (!titulo.trim()) errores.titulo = "El título es obligatorio.";
     if (!director.trim()) errores.director = "El director es obligatorio.";
-    if (!fechaCpr) errores.fechaCpr = "La fecha CPR es obligatoria.";
-    if (!numeroResolucion.trim()) errores.numeroResolucion = "El N.º de resolución es obligatorio.";
+    if (!fechaCpr) errores.fecha_cpr = "La fecha CPR es obligatoria.";
+    if (!numeroResolucion.trim()) errores.numero_resolucion = "El N.º de resolución es obligatorio.";
     setErroresCampo(errores);
     return Object.keys(errores).length === 0;
   }
@@ -72,11 +73,19 @@ export function AltaTrabajoFinalModal({
         fecha_cpr: fechaCpr,
         numero_resolucion: numeroResolucion.trim(),
       },
-      { onSuccess: limpiarYcerrar }
+      { onSuccess: limpiarYcerrar, onError: (error) => setErroresCampo(erroresDeTrabajoFinal(error)) }
     );
   }
  
   const es403 = crear.isError && isApiError(crear.error) && crear.error.isForbidden;
+
+  function limpiarError(campo: string) {
+    setErroresCampo((actuales) => {
+      const siguientes = { ...actuales };
+      delete siguientes[campo];
+      return siguientes;
+    });
+  }
  
   return (
     <VentanaEmergente isOpen={isOpen} onClose={limpiarYcerrar} title="Alta de Trabajo Final / Tesis">
@@ -97,49 +106,53 @@ export function AltaTrabajoFinalModal({
             <label htmlFor="tipo-trabajo" className="text-sm font-medium text-ink-secondary">
               Tipo
             </label>
-            <select id="tipo-trabajo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoTrabajoFinal)}>
+            <select id="tipo-trabajo" value={tipo} aria-invalid={Boolean(erroresCampo.tipo)}
+              aria-describedby={erroresCampo.tipo ? "tipo-trabajo-error" : undefined}
+              onChange={(e) => { setTipo(e.target.value as TipoTrabajoFinal); limpiarError("tipo"); }}>
               {TIPOS.map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
                 </option>
               ))}
             </select>
+            {erroresCampo.tipo && <span id="tipo-trabajo-error" role="alert" className="text-xs text-semaforo-rojo">{erroresCampo.tipo}</span>}
           </div>
  
           <Input
             label="Título"
             value={titulo}
-            onChange={(e) => setTitulo(e.target.value)}
+            onChange={(e) => { setTitulo(e.target.value); limpiarError("titulo"); }}
             required
             error={erroresCampo.titulo}
           />
           <Input
             label="Director"
             value={director}
-            onChange={(e) => setDirector(e.target.value)}
+            onChange={(e) => { setDirector(e.target.value); limpiarError("director"); }}
             required
             error={erroresCampo.director}
           />
           <Input
             label="Codirector"
             value={codirector}
-            onChange={(e) => setCodirector(e.target.value)}
+            onChange={(e) => { setCodirector(e.target.value); limpiarError("codirector"); }}
             hint="Opcional"
+            error={erroresCampo.codirector}
           />
           <Input
             label="Fecha CPR"
             type="date"
             value={fechaCpr}
-            onChange={(e) => setFechaCpr(e.target.value)}
+            onChange={(e) => { setFechaCpr(e.target.value); limpiarError("fecha_cpr"); }}
             required
-            error={erroresCampo.fechaCpr}
+            error={erroresCampo.fecha_cpr}
           />
           <Input
             label="N.º Resolución"
             value={numeroResolucion}
-            onChange={(e) => setNumeroResolucion(e.target.value)}
+            onChange={(e) => { setNumeroResolucion(e.target.value); limpiarError("numero_resolucion"); }}
             required
-            error={erroresCampo.numeroResolucion}
+            error={erroresCampo.numero_resolucion}
           />
  
           {crear.isError && (
@@ -163,4 +176,4 @@ export function AltaTrabajoFinalModal({
     </VentanaEmergente>
   );
 }
- 
+
