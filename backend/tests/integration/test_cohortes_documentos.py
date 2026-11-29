@@ -102,7 +102,7 @@ async def legajo(db, cohorte_id, *, owner=None, estado="PENDIENTE", carrera="Mae
 async def test_cpr_consulta_minima_sin_ampliar_otros_permisos(entorno):
     client, db, carpeta = entorno
     c = await cohorte(db)
-    l = await legajo(db, c.id, estado="ACTIVO")
+    l = await legajo(db, c.id, estado="ACTIVO", semaforo="ROJO")
     archivo = await documento(db, l.id, carpeta)
     cpr = await usuario(db, "cpr")
     coordinador = await usuario(db, "coordinador")
@@ -143,9 +143,16 @@ async def test_cpr_consulta_minima_sin_ampliar_otros_permisos(entorno):
                "fecha_cpr": "2026-11-01", "numero_resolucion": "123"}
     alta = await client.post(f"legajos/{l.id}/trabajo-final", headers=cabecera, json=trabajo)
     assert alta.status_code == 201
-    assert (await client.get(f"legajos/{l.id}/trabajo-final", headers=cabecera)).status_code == 200
+    consulta = await client.get(f"legajos/{l.id}/trabajo-final", headers=cabecera)
+    assert consulta.status_code == 200 and consulta.json()["titulo"] == "Tesis"
     cambio = await client.patch(f"trabajos-finales/{alta.json()['id']}", headers=cabecera, json={"titulo": "Tesis actualizada"})
     assert cambio.status_code == 200 and cambio.json()["titulo"] == "Tesis actualizada"
+    consulta = await client.get(f"legajos/{l.id}/trabajo-final", headers=cabecera)
+    assert consulta.status_code == 200 and consulta.json()["titulo"] == "Tesis actualizada"
+    semaforo = await client.get(f"legajos/{l.id}/semaforo", headers=auth(coordinador))
+    assert semaforo.status_code == 200 and semaforo.json() == {"semaforo": "ROJO", "semaforo_manual": False}
+    riesgo = await client.get("graduacion/en-riesgo", headers=auth(coordinador))
+    assert riesgo.status_code == 200 and [item["id"] for item in riesgo.json()["data"]] == [str(l.id)]
 
 
 async def test_riesgo_paginacion_filtros_y_datos_persistidos(entorno):
