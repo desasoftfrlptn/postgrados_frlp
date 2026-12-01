@@ -46,8 +46,8 @@ jobs:
 
     env:
       ENVIRONMENT: test
-      DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
-      TEST_DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
+      DATABASE_URL: postgresql://test_user:test_password@localhost:5432/fenix_postgrado_test
+      TEST_DATABASE_URL: postgresql://test_user:test_password@localhost:5432/fenix_postgrado_test
       CLAMAV_HOST: localhost
       CLAMAV_PORT: 3310
       CLAMAV_TIMEOUT: 30
