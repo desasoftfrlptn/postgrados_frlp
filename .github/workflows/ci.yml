@@ -97,15 +97,26 @@ jobs:
               raise SystemExit(f"ClamAV did not become ready in time: {last_error}")
           PY
 
-      - name: Apply database migrations
-        run: uv run alembic upgrade head
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+    
+      - name: Create test database
+        run: |
+          PGPASSWORD=test_password psql \
+          -h localhost \
+          -U test_user \
+          -d fenix_postgrado \
+          -c "CREATE DATABASE fenix_postgrado_test;"
+      
+      - name: Run database migrations
+        run: DATABASE_URL="$TEST_DATABASE_URL" uv run alembic upgrade head
 
 
-      - name: Check migration/model consistency
-        run: uv run alembic check
+      - name: Check migration consistency
+        run: DATABASE_URL="$TEST_DATABASE_URL" uv run alembic check
 
-      - name: Run backend tests
-        run: uv run pytest -v --tb=short
+      - name: Run pytest
+        run: uv run pytest -v
 
   frontend:
     name: Frontend - Node, React, checks, tests, build
