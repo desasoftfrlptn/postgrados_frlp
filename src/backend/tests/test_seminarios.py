@@ -129,8 +129,16 @@ async def test_registrar_asistencia_actualiza_contadores_rf_doc_002(
     inscripcion_1,
     inscripcion_2,
     ]
+    hoy = date.today()
     resultado_clases_previas = MagicMock()
-    resultado_clases_previas.scalars.return_value.all.return_value = []
+    resultado_clases_previas.scalars.return_value.all.return_value = [
+        SimpleNamespace(legajo_id=legajo_presente, fecha=hoy - timedelta(days=3), presente=True),
+        SimpleNamespace(legajo_id=legajo_presente, fecha=hoy - timedelta(days=2), presente=True),
+        SimpleNamespace(legajo_id=legajo_presente, fecha=hoy - timedelta(days=1), presente=False),
+        SimpleNamespace(legajo_id=legajo_ausente, fecha=hoy - timedelta(days=3), presente=True),
+        SimpleNamespace(legajo_id=legajo_ausente, fecha=hoy - timedelta(days=2), presente=True),
+        SimpleNamespace(legajo_id=legajo_ausente, fecha=hoy - timedelta(days=1), presente=True),
+    ]
     db.execute.side_effect = [
         resultado_inscripciones,
         resultado_clases_previas,

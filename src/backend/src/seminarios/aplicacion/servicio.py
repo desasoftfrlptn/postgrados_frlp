@@ -674,27 +674,27 @@ async def registrar_asistencia_clase(
         )
 
     resultado = await db.execute(
-        select(InscripcionSeminarioORM).where(
-            InscripcionSeminarioORM.seminario_id == seminario_id
-        )
+        select(InscripcionSeminarioORM)
+        .where(InscripcionSeminarioORM.seminario_id == seminario_id)
+        .with_for_update()
     )
     inscripciones = list(resultado.scalars().all())
 
     resultado_clases = await db.execute(
         select(AsistenciaClaseORM).where(
-            AsistenciaClaseORM.seminario_id == seminario_id,
-            AsistenciaClaseORM.fecha == fecha_clase,
+            AsistenciaClaseORM.seminario_id == seminario_id
         )
     )
-    existentes_por_legajo = {
-        reg.legajo_id: reg for reg in resultado_clases.scalars().all()
-    }
+    clases_por_legajo: dict[UUID, dict[date, AsistenciaClaseORM]] = {}
+    for reg in resultado_clases.scalars().all():
+        clases_por_legajo.setdefault(reg.legajo_id, {})[reg.fecha] = reg
 
     presentes_set = set(presentes_legajo_ids)
 
     for inscripcion in inscripciones:
         esta_presente = inscripcion.legajo_id in presentes_set
-        registro_previo = existentes_por_legajo.get(inscripcion.legajo_id)
+        registros_legajo = clases_por_legajo.setdefault(inscripcion.legajo_id, {})
+        registro_previo = registros_legajo.get(fecha_clase)
 
         if registro_previo is None:
             nuevo_registro = AsistenciaClaseORM(
@@ -704,16 +704,15 @@ async def registrar_asistencia_clase(
                 presente=esta_presente,
             )
             db.add(nuevo_registro)
-            inscripcion.total_clases += 1
-            if esta_presente:
-                inscripcion.asistencias += 1
+            registros_legajo[fecha_clase] = nuevo_registro
         else:
-            if registro_previo.presente != esta_presente:
-                if esta_presente:
-                    inscripcion.asistencias += 1
-                else:
-                    inscripcion.asistencias = max(0, inscripcion.asistencias - 1)
-                registro_previo.presente = esta_presente
+            registro_previo.presente = esta_presente
+
+        # Recalculamos siempre desde AsistenciaClaseORM (fuente de verdad) para garantizar idempotencia
+        inscripcion.total_clases = len(registros_legajo)
+        inscripcion.asistencias = sum(
+            1 for reg in registros_legajo.values() if reg.presente
+        )
 
         if inscripcion.nota_final is not None:
             porcentaje = (
@@ -728,7 +727,6 @@ async def registrar_asistencia_clase(
 
     await db.commit()
     return await listar_alumnos_seminario(seminario_id, docente_id, db)
-
 
 async def listar_historial_asistencias_docente(
     docente_id: UUID,
