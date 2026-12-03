@@ -32,7 +32,7 @@ export default function WelcomeScreen() {
       </div>
 
       <div className="flex w-full flex-col md:w-1/2">
-        <Header onBack={() => console.log('volver')} hideLogoOnDesktop />
+        <Header hideLogoOnDesktop />
 
         <div className="flex flex-1 flex-col justify-center gap-4 px-6 pb-8 pt-2">
           <h1 className="text-center">Bienvenido{user ? `, ${user.nombre}` : ''}</h1>

@@ -85,8 +85,7 @@ export default function LoginScreen() {
 
       {/* Panel derecho: sin cambios respecto a lo que ya tenías */}
       <div className="flex w-full flex-col md:w-1/2">
-        <Header onBack={() => console.log("volver")} hideLogoOnDesktop />
-
+      <Header hideLogoOnDesktop />
         <form
           onSubmit={handleSubmit}
           className="flex flex-1 flex-col gap-4 px-6 pb-8 pt-8"
