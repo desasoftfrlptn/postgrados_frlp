@@ -4,6 +4,7 @@ import { useResumenAdmin } from "../hooks/useResumenAdmin";
 import MensajeSistema from "../../../../shared/componentes/MensajeSistema/MensajeSistema";
 import { api } from "../../../../shared/api/client";
 import { useAuth } from "../../../manejo-sesion/useAuth";
+import ExcelJS from "exceljs";
 import {
     mostrarEstadoLegajo,
     ETIQUETAS_ESTADO_LEGAJO
@@ -78,7 +79,7 @@ const etiqueta = (grupo: string, nombre: string) =>
         : nombre.replaceAll("_", " ");
 
 const celdaCSV = (valor: string | number) =>
-    `"${String(valor).replaceAll('"', '""')}"`;
+    '"' + String(valor).replaceAll('"', '""') + '"';
 
 export default function ReportesPage() {
     const { user } = useAuth();
@@ -116,7 +117,7 @@ export default function ReportesPage() {
         consulta.set("estado_legajo", estado);
     }
 
-    const ruta = `/inscripcion/estadisticas-administrativas?${consulta.toString()}`;
+    const ruta = "/inscripcion/estadisticas-administrativas?" + consulta.toString();
 
     const [resultado, setResultado] = useState<{
         ruta: string;
@@ -259,7 +260,7 @@ export default function ReportesPage() {
         const enlace = document.createElement("a");
 
         enlace.href = url;
-        enlace.download = `reporte-${tipo}.csv`;
+        enlace.download = "reporte-" + tipo + ".csv";
 
         document.body.appendChild(enlace);
         enlace.click();
@@ -269,6 +270,70 @@ export default function ReportesPage() {
             () => URL.revokeObjectURL(url),
             1000
         );
+    }
+
+    async function descargarExcel() {
+        if (!reporte) return;
+
+        const libro = new ExcelJS.Workbook();
+        libro.creator = "Sistema de Gestión de Posgrados";
+        libro.created = new Date();
+
+        const hoja = libro.addWorksheet("Indicadores");
+
+        hoja.columns = [
+            { header: "Grupo", key: "grupo", width: 32 },
+            { header: "Indicador", key: "indicador", width: 35 },
+            { header: "Cantidad", key: "cantidad", width: 18 }
+        ];
+
+        const filas = visibles.flatMap(([clave, titulo]) =>
+            Object.entries(reporte[clave] ?? {}).map(([nombre, valor]) => ({
+                grupo: titulo,
+                indicador: etiqueta(clave, nombre),
+                cantidad: valor
+            }))
+        );
+
+        hoja.addRows(filas);
+
+        const encabezado = hoja.getRow(1);
+        encabezado.font = {
+            bold: true,
+            color: { argb: "FFFFFFFF" }
+        };
+        encabezado.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF1D4ED8" }
+        };
+        encabezado.alignment = {
+            vertical: "middle",
+            horizontal: "center"
+        };
+
+        hoja.views = [{ state: "frozen", ySplit: 1 }];
+        hoja.autoFilter = "A1:C1";
+
+        const buffer = await libro.xlsx.writeBuffer();
+        const blob = new Blob(
+            [new Uint8Array(buffer).buffer as ArrayBuffer],
+            {
+                type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement("a");
+
+        enlace.href = url;
+        enlace.download = "reporte-" + tipo + ".xlsx";
+
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     return (
@@ -282,14 +347,25 @@ export default function ReportesPage() {
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    className="admin-limpiar-filtros"
-                    disabled={!reporte}
-                    onClick={descargar}
-                >
-                    Descargar CSV
-                </button>
+                <div className="admin-reportes-acciones">
+                    <button
+                        type="button"
+                        className="admin-limpiar-filtros"
+                        disabled={!reporte}
+                        onClick={descargar}
+                    >
+                        Descargar CSV
+                    </button>
+
+                    <button
+                        type="button"
+                        className="admin-descargar-excel"
+                        disabled={!reporte}
+                        onClick={descargarExcel}
+                    >
+                        Descargar Excel
+                    </button>
+                </div>
             </header>
 
             <div className="admin-panel admin-reportes-filtros">

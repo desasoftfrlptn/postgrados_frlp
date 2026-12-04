@@ -871,3 +871,34 @@
     background: #f3f4f6;
     color: #374151;
 }
+
+.admin-reportes-acciones {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.admin-reportes-acciones button {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 44px;
+}
+
+.admin-reportes-acciones .admin-limpiar-filtros {
+    background: #375a9e;
+}
+
+.admin-reportes-acciones .admin-descargar-excel {
+    background: #198754;
+}
+
+.admin-reportes-acciones button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
