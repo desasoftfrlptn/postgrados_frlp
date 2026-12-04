@@ -3,7 +3,7 @@ from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.alertas.servicio import alertar_rol, alertar_alumno
@@ -17,6 +17,7 @@ from src.conduccion.modelos import (
     GestionLegajoORM,
     NotificacionConduccionORM,
     NumeracionCohorteORM,
+    LegajoPersonalORM,
 )
 from src.conduccion.reglas import (
     AccionLegajo,
@@ -202,7 +203,7 @@ def resumen_gestion(legajo, gestion):
         ),
         "fecha_baja": gestion.fecha_baja if gestion else None,
         "observaciones": gestion.observaciones if gestion else None,
-    
+
         "documentacion_a_corregir": (
             gestion.documentacion_a_corregir if gestion else []
             ),
@@ -356,6 +357,23 @@ async def generar_numero_legajo(db, cohorte_id):
     )
 
 
+async def asignar_legajo_personal(db, legajo, gestion):
+    from src.compartido.documentos import normalizar_documento
+    documento = normalizar_documento(legajo.dni_pasaporte)
+    if not documento:
+        raise HTTPException(422, "El alumno no tiene documento válido.")
+    # Serializa asignaciones de distintas inscripciones de la misma persona.
+    await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:documento))"), {"documento": documento})
+    personal = await db.get(LegajoPersonalORM, documento)
+    if personal is None:
+        numero = gestion.numero_legajo or await generar_numero_legajo(db, legajo.cohorte_id)
+        personal = LegajoPersonalORM(documento=documento, numero=numero)
+        db.add(personal)
+    gestion.numero_legajo = personal.numero
+    await db.flush()
+    return personal.numero
+
+
 async def aplicar_accion(
     db,
     legajo_id,
@@ -386,6 +404,13 @@ async def aplicar_accion(
         legajo_id,
         crear=True,
     )
+
+    if datos.accion == AccionLegajo.REVISAR and legajo.estado in {"BAJA", "RECHAZADO", "VENCIDO"}:
+        if gestion.fecha_matricula is not None:
+            raise HTTPException(409, "Un legajo matriculado requiere una regularización académica, no una nueva admisión.")
+        from src.inscripcion.aplicacion.validar_duplicados import validar_inscripcion_no_duplicada
+        await validar_inscripcion_no_duplicada(db, legajo.correo_electronico, legajo.dni_pasaporte, legajo.cohorte_id, excluir_legajo_id=legajo.id)
+        gestion.fecha_baja = None
 
     documentacion_completa = False
 
@@ -448,12 +473,12 @@ async def aplicar_accion(
         ) from exc
 
     if datos.accion == AccionLegajo.APROBAR:
-        if gestion.numero_legajo is None:
-            gestion.numero_legajo = await generar_numero_legajo(
-                db,
-                legajo.cohorte_id,
-            )
+        await asignar_legajo_personal(db, legajo, gestion)
         gestion.fecha_aprobacion = ahora
+
+    elif datos.accion == AccionLegajo.REVISAR and cambio.estado_anterior != "PENDIENTE":
+        gestion.fecha_aprobacion = None
+        gestion.datos_verificados = False
 
     elif datos.accion == AccionLegajo.MATRICULAR:
         gestion.fecha_matricula = ahora
@@ -499,6 +524,8 @@ async def aplicar_accion(
 
     elif cambio.estado_anterior != cambio.estado_nuevo:
         asunto, contenido = generar_correo_estado(legajo, cambio.estado_nuevo, cambio.comentario)
+        if datos.accion in (AccionLegajo.APROBAR, AccionLegajo.MATRICULAR) and gestion.numero_legajo:
+            contenido += f"\nNúmero de legajo: {gestion.numero_legajo}\n"
         encolar_correo(db, destinatario=legajo.correo_electronico, asunto=asunto, contenido=contenido)
 
     if datos.accion in (AccionLegajo.APROBAR, AccionLegajo.MATRICULAR):
@@ -512,6 +539,7 @@ async def aplicar_accion(
             contenido=(f"Estudiante: {legajo.nombre} {legajo.apellido}\n"
                        f"Carrera: {legajo.carrera_elegida}\n"
                        f"Seguimiento: {legajo.numero_seguimiento}\n"
+                       f"Número de legajo: {gestion.numero_legajo}\n"
                        + ("Verificá si ya existe una cuenta ALUMNO y gestioná su acceso." if matriculado
                           else "La inscripción está aprobada. Esperá la matriculación antes de habilitar el acceso.")),
         )
@@ -642,3 +670,83 @@ async def vencer_reservas(db, ahora=None):
         "cantidad": len(vencidos),
         "legajos": vencidos,
     }
+
+async def eliminar_aspirante(db, legajo_id, usuario):
+    """Punto de entrada del Coordinador; conserva sus permisos originales."""
+    comprobar_coordinador(usuario)
+    return await _eliminar_admision(db, legajo_id, usuario)
+
+
+ESTADOS_ADMISION_ELIMINABLES = {"PENDIENTE", "EN_REVISION", "OBSERVADO", "COMPLETADO", "RECHAZADO", "VENCIDO", "BAJA"}
+
+
+async def eliminar_admisiones_de_usuario(db, documento, administrador):
+    """Elimina admisiones sin historial académico; conserva matrículas vigentes. Sin commit."""
+    from src.compartido.documentos import normalizar_documento
+
+    if not administrador.rol or administrador.rol.nombre != "ADMIN":
+        raise HTTPException(403, "Solo administración puede eliminar las admisiones de un usuario.")
+    dni = normalizar_documento(documento)
+    if not dni:
+        return
+    await db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:clave, 0))"),
+                     {"clave": f"inscripcion:dni:{dni}"})
+    resultado = await db.execute(
+        select(LegajoORM).where(LegajoORM.dni_pasaporte == dni,
+                               LegajoORM.estado.in_(ESTADOS_ADMISION_ELIMINABLES))
+        .order_by(LegajoORM.id).with_for_update()
+    )
+    for legajo in resultado.scalars().all():
+        gestion = await obtener_gestion(db, legajo.id)
+        if gestion is not None and gestion.fecha_matricula is not None and legajo.estado != "BAJA":
+            continue
+        if await tiene_actividad_academica(db, legajo.id):
+            continue
+        await _eliminar_admision(db, legajo.id, administrador)
+
+
+async def tiene_actividad_academica(db, legajo_id):
+    # Revisar toda relación académica registrada, incluso aquellas con borrado en cascada.
+    for tabla in LegajoORM.metadata.tables.values():
+        if tabla.name in {"gestion_legajos", "documentos_legajo"}:
+            continue
+        for fk in tabla.foreign_keys:
+            if fk.target_fullname == "legajos.id":
+                existe = await db.scalar(select(fk.parent).where(fk.parent == legajo_id).limit(1))
+                if existe is not None:
+                    return True
+    return False
+
+
+async def _eliminar_admision(db, legajo_id, usuario):
+    """Regla compartida interna, sin commit; el llamador valida permisos."""
+    from sqlalchemy import delete, update
+    legajo = await obtener_legajo(db, legajo_id, bloquear=True)
+    gestion = await obtener_gestion(db, legajo_id)
+    if legajo.estado not in ESTADOS_ADMISION_ELIMINABLES or (gestion and gestion.fecha_matricula is not None and legajo.estado != "BAJA"):
+        raise HTTPException(409, "No se puede eliminar un legajo con historial de matrícula.")
+    if await tiene_actividad_academica(db, legajo_id):
+        raise HTTPException(409, "El legajo tiene registros asociados y no se puede eliminar.")
+    documentos = select(DocumentoLegajoORM.id).where(DocumentoLegajoORM.legajo_id == legajo_id)
+    # Cancelar correos pendientes de esta inscripción y preservar los ya enviados.
+    await db.execute(delete(NotificacionConduccionORM).where(NotificacionConduccionORM.enviado.is_(False), NotificacionConduccionORM.documento_id.in_(documentos)))
+    if legajo.numero_seguimiento:
+        await db.execute(delete(NotificacionConduccionORM).where(
+            NotificacionConduccionORM.enviado.is_(False),
+            NotificacionConduccionORM.destinatario == legajo.correo_electronico,
+            NotificacionConduccionORM.contenido.contains(legajo.numero_seguimiento, autoescape=True),
+        ))
+    await db.execute(update(NotificacionConduccionORM).where(NotificacionConduccionORM.documento_id.in_(documentos)).values(documento_id=None))
+    registrar_auditoria(db, legajo_id=legajo_id, accion="ELIMINAR_ASPIRANTE", usuario=usuario, anterior={"estado": legajo.estado, "numero_seguimiento": legajo.numero_seguimiento})
+    await db.execute(delete(DocumentoLegajoORM).where(DocumentoLegajoORM.legajo_id == legajo_id))
+    if gestion is not None:
+        await db.delete(gestion)
+        await db.flush()
+    await db.delete(legajo)
+    return {"mensaje": "Inscripción eliminada."}
+
+
+async def consultar_personas_academicas(db, usuario):
+    comprobar_coordinador(usuario)
+    filas = (await db.execute(select(UsuarioORM, RolORM.nombre).join(RolORM, UsuarioORM.rol_id == RolORM.id).where(RolORM.nombre.in_(["DOCENTE", "CPR"])).order_by(UsuarioORM.apellido, UsuarioORM.nombre))).all()
+    return [{"id": str(u.id), "nombre": u.nombre, "apellido": u.apellido, "correo_electronico": u.correo_electronico, "rol": rol, "activo": u.activo} for u, rol in filas]

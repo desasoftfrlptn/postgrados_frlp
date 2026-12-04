@@ -55,6 +55,7 @@ const accionesPorEstado: Record<
   string,
   { accion: Accion; texto: string }[]
 > = {
+  BAJA: [{ accion: "REVISAR", texto: "Reabrir revisión" }],
   PENDIENTE: [
     { accion: "REVISAR", texto: "Iniciar revisión" },
   ],
@@ -63,8 +64,12 @@ const accionesPorEstado: Record<
     { accion: "APROBAR", texto: "Aprobar inscripción" },
     { accion: "RECHAZAR", texto: "Rechazar inscripción" },
   ],
+  OBSERVADO: [{ accion: "REVISAR", texto: "Reabrir revisión" }],
+  RECHAZADO: [{ accion: "REVISAR", texto: "Reabrir revisión" }],
+  VENCIDO: [{ accion: "REVISAR", texto: "Reabrir revisión" }],
   COMPLETADO: [
     { accion: "MATRICULAR", texto: "Autorizar matrícula" },
+    { accion: "REVISAR", texto: "Reabrir revisión" },
   ],
   ACTIVO: [
     { accion: "DAR_BAJA", texto: "Dar de baja" },
@@ -73,6 +78,10 @@ const accionesPorEstado: Record<
     { accion: "DAR_BAJA", texto: "Dar de baja" },
   ],
 };
+
+for (const estado of ["PENDIENTE", "EN_REVISION", "OBSERVADO", "COMPLETADO", "RECHAZADO", "VENCIDO"]) {
+  accionesPorEstado[estado].push({ accion: "DAR_BAJA", texto: "Dar de baja" });
+}
 
 const documentosDisponibles = [
   { valor: "FORMULARIO_PREINSCRIPCION", texto: "Formulario de preinscripción" },
@@ -89,6 +98,7 @@ interface Props {
   legajoId: string;
   onEstadoActualizado?: (estado: string) => void;
   onDocumentacionActualizada?: () => void;
+  onEliminado?: () => void;
 }
 
 function mensajeError(error: unknown, alternativa: string) {
@@ -99,6 +109,7 @@ export default function GestionInscripcion({
   legajoId,
   onEstadoActualizado,
   onDocumentacionActualizada,
+  onEliminado,
 }: Props) {
   const { user } = useAuth();
   const token = user?.token;
@@ -118,7 +129,7 @@ export default function GestionInscripcion({
   const [consultaValida, setConsultaValida] = useState(false);
 
   const [accionPendiente, setAccionPendiente] =
-    useState<Accion | "VERIFICAR" | null>(null);
+    useState<Accion | "VERIFICAR" | "ELIMINAR" | null>(null);
 
   const solicitudActual = useRef(0);
   const operacionEnCurso = useRef(false);
@@ -294,6 +305,48 @@ export default function GestionInscripcion({
     setMensaje("");
 
     try {
+      if (accion === "APROBAR") {
+        if (!requisitosAprobacionCumplidos()) {
+          setError("Completá los requisitos antes de aprobar.");
+          return;
+        }
+
+        if (verificacionPendiente()) {
+          const verificacion = await api.put<Gestion>(
+            `${base}/verificacion`,
+            {
+              datos_verificados: datosVerificados,
+              tiene_titulo_posgrado: tituloPosgrado === "si",
+            },
+            token,
+          );
+
+          setGestion(verificacion);
+          onEstadoActualizado?.(verificacion.estado);
+          onDocumentacionActualizada?.();
+
+          if (verificacion.estado !== gestion.estado) {
+            await cargar();
+            setError("El estado de la inscripción cambió. Revisá los datos antes de continuar.");
+            return;
+          }
+        }
+
+        const requisitos = await api.get<RespuestaCompletitud>(
+          `${base}/completitud`,
+          token,
+        );
+
+        setDocumentacion(requisitos);
+
+        if (requisitos.completitud?.completo !== true) {
+          setError(
+            "No se puede aprobar: hay documentación pendiente. La verificación se conserva guardada."
+          );
+          return;
+        }
+      }
+
       const resultado = await api.post<Gestion>(
         `${base}/acciones`,
         {
@@ -330,15 +383,27 @@ export default function GestionInscripcion({
     }
   }
 
+  function verificacionPendiente() {
+    return !!gestion && (
+      datosVerificados !== gestion.datos_verificados ||
+      tituloPosgrado !== (
+        gestion.tiene_titulo_posgrado === null
+          ? ""
+          : gestion.tiene_titulo_posgrado ? "si" : "no"
+      )
+    );
+  }
+
   function requisitosAprobacionCumplidos() {
     return (
       consultaValida &&
-      gestion?.datos_verificados === true &&
-      gestion.tiene_titulo_posgrado != null &&
-      documentacion?.completitud?.completo === true &&
-      datosVerificados === gestion.datos_verificados &&
-      tituloPosgrado === (
-        gestion.tiene_titulo_posgrado ? "si" : "no"
+      gestion?.estado === "EN_REVISION" &&
+      datosVerificados &&
+      tituloPosgrado !== "" &&
+      documentacionACorregir.length === 0 &&
+      (
+        verificacionPendiente() ||
+        documentacion?.completitud?.completo === true
       )
     );
   }
@@ -371,7 +436,7 @@ export default function GestionInscripcion({
     ) {
       setMensaje("");
       setError(
-        "Completá y guardá los requisitos antes de aprobar."
+        "Completá los requisitos antes de aprobar."
       );
       return;
     }
@@ -399,7 +464,14 @@ export default function GestionInscripcion({
     if (!accionPendiente || operacionEnCurso.current) return;
 
     try {
-      if (accionPendiente === "VERIFICAR") {
+      if (accionPendiente === "ELIMINAR") {
+        if (!token || !consultaValida) return;
+        operacionEnCurso.current = true;
+        setGuardando(true);
+        try { await api.delete(base, token); onEliminado?.(); }
+        catch (err) { setError(mensajeError(err, "No se pudo eliminar la inscripción.")); }
+        finally { operacionEnCurso.current = false; setGuardando(false); }
+      } else if (accionPendiente === "VERIFICAR") {
         await guardarVerificacion();
       } else {
         await ejecutarAccion(accionPendiente);
@@ -420,6 +492,7 @@ export default function GestionInscripcion({
   const bloqueado = guardando || cargando || !consultaValida;
 
   const titulosConfirmacion = {
+    ELIMINAR: "¿Eliminar aspirante?",
     VERIFICAR: "¿Guardar verificación?",
     REVISAR: "¿Iniciar revisión?",
     OBSERVAR: "¿Solicitar correcciones?",
@@ -430,10 +503,11 @@ export default function GestionInscripcion({
   };
 
   const descripcionesConfirmacion = {
+    ELIMINAR: "Se eliminará la inscripción. Esta acción no se puede deshacer.",
     VERIFICAR: "Se guardarán los datos de verificación del legajo.",
     REVISAR: "La inscripción pasará a estar en revisión.",
     OBSERVAR: "Se registrarán las correcciones solicitadas al aspirante.",
-    APROBAR: "Se aprobará la solicitud de inscripción.",
+    APROBAR: "Se guardará la verificación pendiente y se aprobará la inscripción si cumple todos los requisitos.",
     RECHAZAR: "La inscripción será rechazada.",
     MATRICULAR: "Se autorizará la matrícula del aspirante.",
     DAR_BAJA: "Se registrará la baja del legajo.",
@@ -441,7 +515,7 @@ export default function GestionInscripcion({
 
 
   const puedeVerificar = gestion
-    ? ["PENDIENTE", "EN_REVISION", "OBSERVADO"].includes(gestion.estado)
+    ? gestion.estado === "EN_REVISION"
     : false;
 
   return (
@@ -469,7 +543,7 @@ export default function GestionInscripcion({
           />
         )}
 
-        <button
+        {!consultaValida && !cargando && (<button
           type="button"
           disabled={cargando || guardando}
           onClick={() => {
@@ -479,7 +553,7 @@ export default function GestionInscripcion({
           }}
         >
           Actualizar gestión
-        </button>
+        </button>)}
 
         {gestion && (
           <>
@@ -538,7 +612,7 @@ export default function GestionInscripcion({
                 <legend>Verificación del legajo</legend>
 
                 <p className="gestion-ayuda">
-                  Revisá los datos y guardá la verificación para calcular los requisitos de aprobación.
+                  Revisá los datos del aspirante. Podés guardar los avances o aprobar directamente cuando corresponda.
                 </p>
 
                 <div className="gestion-campo">
@@ -591,9 +665,7 @@ export default function GestionInscripcion({
               </fieldset>
             )}
 
-            {["EN_REVISION", "ACTIVO", "EN_RIESGO"].includes(
-              gestion.estado
-            ) && (
+            {(accionesPorEstado[gestion.estado] ?? []).some(a => ["OBSERVAR", "RECHAZAR", "DAR_BAJA"].includes(a.accion)) && (
             <div className="gestion-observaciones">
               <label htmlFor="observaciones-inscripcion">
                 Observaciones para el aspirante
@@ -678,18 +750,18 @@ export default function GestionInscripcion({
                   <h4>Requisitos para aprobar</h4>
 
                   <ul className="gestion-requisitos-lista">
-                    <li data-completo={gestion.datos_verificados}>
+                    <li data-completo={datosVerificados}>
                       Datos personales y académicos:
                       {" "}
-                      {gestion.datos_verificados
+                      {datosVerificados
                         ? "Verificados"
                         : "Pendientes"}
                     </li>
 
-                    <li data-completo={gestion.tiene_titulo_posgrado != null}>
+                    <li data-completo={tituloPosgrado !== ""}>
                       Información del título previo:
                       {" "}
-                      {gestion.tiene_titulo_posgrado != null
+                      {tituloPosgrado !== ""
                         ? "Registrada"
                         : "Pendiente"}
                     </li>
@@ -746,41 +818,98 @@ export default function GestionInscripcion({
 
                   {!requisitosAprobacionCumplidos() && (
                     <p className="gestion-ayuda">
-                      Completá y guardá los requisitos pendientes
-                      para habilitar la aprobación.
+                      Completá los requisitos pendientes para habilitar
+                      la aprobación. Los cambios se guardarán automáticamente.
                     </p>
                   )}
                 </section>
               )}
 
-              <div className="gestion-acciones">
-              {puedeVerificar && (
-                <button type="button" className="gestion-boton-guardar"
-                  disabled={bloqueado || tituloPosgrado === ""}
-                  onClick={() => setAccionPendiente("VERIFICAR")}>
-                  Guardar verificación
-                </button>
-              )}
-              {(accionesPorEstado[gestion.estado] ?? []).map(
-                ({ accion, texto }) => (
+              <div className="gestion-acciones gestion-acciones-principales">
+                {puedeVerificar && (
                   <button
-                    key={accion}
                     type="button"
-                    className={
-                      `gestion-accion gestion-accion--${accion.toLowerCase()}`
-                    }
+                    className="gestion-accion gestion-boton-guardar"
                     disabled={
                       bloqueado ||
-                      (accion === "APROBAR" &&
-                        !requisitosAprobacionCumplidos())
+                      tituloPosgrado === "" ||
+                      !verificacionPendiente()
                     }
-                    onClick={() => solicitarAccion(accion)}
+                    onClick={() => setAccionPendiente("VERIFICAR")}
                   >
-                    {texto}
+                    Guardar avances
                   </button>
-                ),
+                )}
+
+                {(accionesPorEstado[gestion.estado] ?? [])
+                  .filter(({ accion }) =>
+                    !["RECHAZAR", "DAR_BAJA"].includes(accion)
+                  )
+                  .map(({ accion, texto }) => (
+                    <button
+                      key={accion}
+                      type="button"
+                      className={`gestion-accion gestion-accion--${accion.toLowerCase()}`}
+                      disabled={
+                        bloqueado ||
+                        (accion === "APROBAR" &&
+                          !requisitosAprobacionCumplidos())
+                      }
+                      onClick={() => solicitarAccion(accion)}
+                    >
+                      {texto}
+                    </button>
+                  ))}
+              </div>
+
+              {(
+                (accionesPorEstado[gestion.estado] ?? []).some(
+                  ({ accion }) =>
+                    ["RECHAZAR", "DAR_BAJA"].includes(accion)
+                ) ||
+                (onEliminado &&
+                  (!gestion.fecha_matricula || gestion.estado === "BAJA") &&
+                  ["PENDIENTE", "EN_REVISION", "OBSERVADO",
+                   "COMPLETADO", "RECHAZADO", "VENCIDO", "BAJA"]
+                    .includes(gestion.estado))
+              ) && (
+                <details className="gestion-otras-acciones">
+                  <summary>Otras acciones</summary>
+
+                  <div className="gestion-acciones">
+                    {(accionesPorEstado[gestion.estado] ?? [])
+                      .filter(({ accion }) =>
+                        ["RECHAZAR", "DAR_BAJA"].includes(accion)
+                      )
+                      .map(({ accion, texto }) => (
+                        <button
+                          key={accion}
+                          type="button"
+                          className={`gestion-accion gestion-accion--${accion.toLowerCase()}`}
+                          disabled={bloqueado}
+                          onClick={() => solicitarAccion(accion)}
+                        >
+                          {texto}
+                        </button>
+                      ))}
+
+                    {onEliminado &&
+                      (!gestion.fecha_matricula || gestion.estado === "BAJA") &&
+                      ["PENDIENTE", "EN_REVISION", "OBSERVADO",
+                       "COMPLETADO", "RECHAZADO", "VENCIDO", "BAJA"]
+                        .includes(gestion.estado) && (
+                        <button
+                          type="button"
+                          className="gestion-accion gestion-accion--dar_baja"
+                          disabled={bloqueado}
+                          onClick={() => setAccionPendiente("ELIMINAR")}
+                        >
+                          Eliminar aspirante
+                        </button>
+                      )}
+                  </div>
+                </details>
               )}
-            </div>
 
             </section>
             </form>
@@ -828,7 +957,7 @@ export default function GestionInscripcion({
           textoCancelar="Cancelar"
           confirmando={guardando}
           peligroso={
-            accionPendiente === "RECHAZAR" ||
+            accionPendiente === "ELIMINAR" || accionPendiente === "RECHAZAR" ||
             accionPendiente === "DAR_BAJA"
           }
           alConfirmar={confirmarOperacion}

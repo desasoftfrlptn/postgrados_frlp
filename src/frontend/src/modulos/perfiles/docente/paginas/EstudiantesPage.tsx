@@ -1,4 +1,7 @@
 // Página responsable de mostrar al docente la información detallada de sus estudiantes inscriptos.
+import "../estilos/Docente.css";
+import "../../shared/estilos/PerfilesCompartidos.css";
+import { useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { api } from "../../../../shared/api/client";
 import { useConfirmacion } from "../../../../shared/hooks/useConfirmacion";
@@ -10,6 +13,8 @@ interface SeminarioDocente {
   nombre: string;
   carrera_nombre: string;
 }
+
+interface Candidato { legajo_id: string; nombre: string; apellido: string; dni_pasaporte: string }
 
 interface AlumnoSeminario {
   inscripcion_id: string;
@@ -28,12 +33,28 @@ interface AlumnoSeminario {
 
 export default function EstudiantesPage() {
   const { user } = useAuth();
+  const [parametros] = useSearchParams();
+  const solicitado = parametros.get("seminario");
 const confirmacion = useConfirmacion();
 const [seminarios, setSeminarios] = useState<SeminarioDocente[]>([]);
 const [seminarioId, setSeminarioId] = useState<string>("");
 const [estudiantes, setEstudiantes] = useState<AlumnoSeminario[]>([]);
 const [busqueda, setBusqueda] = useState("");
-const [dniNuevo, setDniNuevo] = useState("");
+const [legajoSeleccionado, setLegajoSeleccionado] = useState("");
+const [candidatos, setCandidatos] = useState<Candidato[]>([]);
+const [buscarCandidato, setBuscarCandidato] = useState("");
+const [errorCandidatos, setErrorCandidatos] = useState("");
+const [cargandoCandidatos, setCargandoCandidatos] = useState(true);
+const [revisionCandidatos, setRevisionCandidatos] = useState(0);
+useEffect(() => {
+  if (!user?.token || !seminarioId) return;
+  let vigente = true;
+  api.get<Candidato[]>(`/seminarios/${seminarioId}/estudiantes/candidatos`, user.token)
+    .then(lista => { if (vigente) setCandidatos(lista); })
+    .catch(() => { if (vigente) setErrorCandidatos("No se pudieron consultar los estudiantes habilitados."); })
+    .finally(() => { if (vigente) setCargandoCandidatos(false); });
+  return () => { vigente = false; };
+}, [seminarioId, user?.token, revisionCandidatos]);
 const [cargando, setCargando] = useState(true);
 const [mensaje, setMensaje] = useState<string | null>(null);
 const [error, setError] = useState<string | null>(null);
@@ -53,7 +74,8 @@ useEffect(() => {
       );
       setSeminarios(lista);
       if (lista.length > 0) {
-        setSeminarioId(lista[0].id);
+        setSeminarioId(lista.find(s => s.id === solicitado)?.id ?? lista[0].id);
+        setCargandoCandidatos(true);
       }
     } catch (err) {
       setError(
@@ -64,7 +86,7 @@ useEffect(() => {
     }
   }
   cargarSeminarios();
-}, [user?.token]);
+}, [user?.token, solicitado]);
 
 useEffect(() => {
   let vigente = true;
@@ -98,19 +120,21 @@ useEffect(() => {
       setError("Seleccioná un seminario asignado antes de inscribir.");
       return;
     }
-    if (!dniNuevo.trim()) {
-      setError("Ingresá el DNI del estudiante a inscribir.");
+    if (!candidatos.some(c => c.legajo_id === legajoSeleccionado)) {
+      setError("Seleccioná un estudiante habilitado.");
       return;
     }
 
     try {
       const nuevo = await api.post<AlumnoSeminario>(
         `/seminarios/${seminarioId}/estudiantes`,
-        { dni_pasaporte: dniNuevo.trim() },
+        { legajo_id: legajoSeleccionado },
         user.token
       );
       setEstudiantes((prev) => [...prev, nuevo]);
-      setDniNuevo("");
+      setLegajoSeleccionado("");
+      setBuscarCandidato("");
+      setCargandoCandidatos(true); setCandidatos([]); setErrorCandidatos(""); setLegajoSeleccionado(""); setRevisionCandidatos(v => v + 1);
       setMensaje(
         `Estudiante ${nuevo.apellido}, ${nuevo.nombre} asociado al seminario.`
       );
@@ -138,6 +162,7 @@ useEffect(() => {
         prev.filter((e) => e.legajo_id !== estudiante.legajo_id)
       );
       setEstudianteDetalle(null);
+      setCargandoCandidatos(true); setCandidatos([]); setErrorCandidatos(""); setLegajoSeleccionado(""); setRevisionCandidatos(v => v + 1);
       setMensaje(
         `Estudiante ${estudiante.apellido}, ${estudiante.nombre} desvinculado del seminario.`
       );
@@ -168,26 +193,25 @@ const estudiantesFiltrados = estudiantes.filter((e) =>
       <form
         onSubmit={event => {
           event.preventDefault();
-          if (!dniNuevo.trim() || !seminarioId) {
-            setError("Seleccioná un seminario e ingresá el documento del alumno.");
+          if (!candidatos.some(c => c.legajo_id === legajoSeleccionado) || !seminarioId) {
+            setError("Seleccioná un seminario y un estudiante.");
             return;
           }
-          confirmacion.solicitar({ titulo: "Inscribir estudiante", descripcion: `¿Confirmás la inscripción del documento ${dniNuevo.trim()}?`, ejecutar: asociarEstudiante });
+          confirmacion.solicitar({ titulo: "Inscribir estudiante", descripcion: `¿Confirmás la inscripción del estudiante seleccionado?`, ejecutar: asociarEstudiante });
         }}
-        className="bg-white rounded-xl shadow-sm border border-slate-200 
-      p-5 mt-6 flex flex-col sm:flex-row gap-4 items-end"
+        className="docente-asociacion perfil-panel"
         >
-          <div className="flex-1 w-full">
-            <label htmlFor="seminario-est" className="block text-sm font-semibold 
+          <div className="docente-campo">
+            <label htmlFor="seminario-est" className="block text-sm font-semibold
           text-slate-700 mb-1">
               Seminario asignado
             </label>
             <select
               id="seminario-est"
               value={seminarioId}
-              onChange={(e) => { setEstudianteDetalle(null); setEstudiantes([]); setSeminarioId(e.target.value); }}
+              onChange={(e) => { setEstudianteDetalle(null); setEstudiantes([]); setLegajoSeleccionado(""); setBuscarCandidato(""); setCandidatos([]); setErrorCandidatos(""); setCargandoCandidatos(Boolean(e.target.value)); setSeminarioId(e.target.value); }}
               disabled={confirmacion.abierto || cargando}
-              className="w-full border border-slate-300 rounded-md p-2 
+              className="w-full border border-slate-300 rounded-md p-2
             text-sm text-slate-700 bg-white"
             >
               {seminarios.length === 0 && (
@@ -201,26 +225,33 @@ const estudiantesFiltrados = estudiantes.filter((e) =>
             </select>
           </div>
 
-   <div className="w-full sm:w-64">
-     <label htmlFor="dni-asociar" className="block text-sm font-semibold text-slate-700 mb-1">
-       Asociar alumno por DNI
-     </label>
-     <input
-       id="dni-asociar"
-       type="text"
-       value={dniNuevo}
-       onChange={(e) => setDniNuevo(e.target.value)}
-       placeholder="Ej: 38123456"
-       className="w-full border border-slate-300 rounded-md p-2 text-sm text-slate-700"
-     />
+   <div className="docente-campo">
+     <label htmlFor="buscar-candidato" className="block text-sm font-semibold mb-1">Buscar estudiante</label>
+     <input id="buscar-candidato" type="search" value={buscarCandidato} disabled={confirmacion.abierto || cargandoCandidatos || !seminarioId} onChange={e => { setBuscarCandidato(e.target.value); setLegajoSeleccionado(""); }} placeholder="Nombre, apellido o DNI" className="w-full border rounded-md p-2" />
+   </div>
+   <div className="docente-campo">
+     <label htmlFor="dni-asociar" className="block text-sm font-semibold mb-1">Estudiante habilitado</label>
+     <select id="dni-asociar" required value={legajoSeleccionado} disabled={confirmacion.abierto || cargandoCandidatos || !seminarioId} onChange={e => setLegajoSeleccionado(e.target.value)} className="w-full border rounded-md p-2">
+       <option value="">{!seminarioId ? "Sin seminario asignado" : cargandoCandidatos ? "Cargando…" : errorCandidatos ? "Error al consultar estudiantes" : candidatos.length === 0 ? "Sin estudiantes disponibles" : "Seleccioná un estudiante"}</option>
+       {candidatos.filter(c => buscarCandidato.trim().toLowerCase().split(/\s+/).every(palabra => `${c.apellido} ${c.nombre} ${c.dni_pasaporte}`.toLowerCase().includes(palabra))).map(c => <option key={c.legajo_id} value={c.legajo_id}>{c.apellido}, {c.nombre} · {c.dni_pasaporte}</option>)}
+     </select>
+
+      {!cargandoCandidatos && !errorCandidatos &&
+        seminarioId && candidatos.length === 0 && (
+          <p className="mt-2 text-sm text-slate-500">
+            No hay estudiantes matriculados de esta carrera
+            disponibles para asociar, o todos ya están inscriptos.
+          </p>
+      )}
+      {errorCandidatos && <p role="alert">{errorCandidatos} <button type="button" onClick={() => { setCargandoCandidatos(true); setErrorCandidatos(""); setRevisionCandidatos(v => v + 1); }}>Reintentar</button></p>}
    </div>
 
    <button
      type="submit"
-     disabled={confirmacion.abierto || cargando || !seminarioId}
-     className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-md text-sm"
+     disabled={confirmacion.abierto || cargando || cargandoCandidatos || !seminarioId || !legajoSeleccionado}
+     className="docente-boton"
    >
-     Inscribir al Seminario
+     Asociar estudiante
    </button>
 </form>
 
@@ -237,17 +268,17 @@ const estudiantesFiltrados = estudiantes.filter((e) =>
  )}
       <section className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-6">
         <header className="bg-slate-50 border-b border-slate-200 p-5 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-          <h2 className="text-lg font-bold text-slate-800">Directorio de Alumnos</h2>
-          
+          <h2 className="text-lg font-bold text-slate-800">Estudiantes inscriptos</h2>
+
           {/* Pequeño buscador visual, sin lógica compleja para no sobre-ingeniar */}
           <div className="relative">
             <label htmlFor="buscar-alumno" className="sr-only">Buscar estudiante por nombre</label>
-            <input 
-              type="search" 
+            <input
+              type="search"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              id="buscar-alumno" 
-              placeholder="Buscar estudiante..." 
+              id="buscar-alumno"
+              placeholder="Buscar estudiante..."
               className="border border-slate-300 rounded-md py-2 px-4 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-64"
             />
           </div>
@@ -258,7 +289,7 @@ const estudiantesFiltrados = estudiantes.filter((e) =>
           <table className="w-full text-left border-collapse">
             <thead className="bg-slate-50 text-slate-600 text-sm border-b border-slate-200">
               <tr>
-                <th scope="col" className="p-4 font-bold">Legajo</th>
+                <th scope="col" className="p-4 font-bold">DNI / Pasaporte</th>
                 <th scope="col" className="p-4 font-bold">Estudiante</th>
                 <th scope="col" className="p-4 font-bold">Seminario</th>
                 <th scope="col" className="p-4 font-bold">Carrera de Posgrado</th>
@@ -274,29 +305,30 @@ const estudiantesFiltrados = estudiantes.filter((e) =>
                   </td>
                 </tr>
               )}
-              {estudiantesFiltrados.map((estudiante) => (
+              {!cargando && estudiantesFiltrados.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-500">No hay estudiantes para esta consulta.</td></tr>}
+              {!cargando && estudiantesFiltrados.map((estudiante) => (
                 <tr key={estudiante.legajo_id} className="hover:bg-blue-50 transition-colors">
-                  
+
                   <td className="p-4 font-semibold text-slate-600 whitespace-nowrap">
                     {estudiante.dni_pasaporte}
                   </td>
-                  
+
                   <td className="p-4 font-bold text-slate-800 whitespace-nowrap">
                     {estudiante.apellido}, {estudiante.nombre}
                   </td>
-                  
+
                   <td className="p-4 font-medium text-slate-700">
                     {seminarioActual?.nombre ?? "-"}
                   </td>
-                  
+
                   <td className="p-4 text-slate-600">
                     {estudiante.carrera_elegida}
                   </td>
-                  
-  
+
+
                   <td className="p-4 text-center">
                     {/* Enlace de correo semántico y accesible */}
-                    <a 
+                    <a
                       href={`mailto:${estudiante.correo_electronico}`}
                       className="inline-flex items-center justify-center p-2 bg-blue-100 text-blue-700 rounded-md hover:bg-blue-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
                       aria-label={`Enviar correo a ${estudiante.nombre} ${estudiante.apellido}`}
@@ -347,7 +379,7 @@ const estudiantesFiltrados = estudiantes.filter((e) =>
                 {estudianteDetalle.nombre}
               </h2>
               <p className="text-sm text-slate-500">
-                DNI / Legajo: {estudianteDetalle.dni_pasaporte} · Seminario:{" "}
+                DNI / Pasaporte: {estudianteDetalle.dni_pasaporte} · Seminario:{" "}
                 {seminarioActual?.nombre ?? "-"}
               </p>
             </div>
@@ -376,14 +408,14 @@ const estudiantesFiltrados = estudiantes.filter((e) =>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-              <dt className="text-slate-500 font-semibold">Asistencia Acumulada (BR-002)</dt>
+              <dt className="text-slate-500 font-semibold">Asistencia Acumulada</dt>
               <dd className="text-slate-800 font-bold mt-1">
                 {estudianteDetalle.porcentaje_asistencia === null ? "Sin clases registradas" : `${estudianteDetalle.porcentaje_asistencia}% (${estudianteDetalle.asistencias} de ${estudianteDetalle.total_clases} clases)`}
               </dd>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-              <dt className="text-slate-500 font-semibold">Calificación y Condición (BR-003)</dt>
+              <dt className="text-slate-500 font-semibold">Calificación y Condición</dt>
               <dd className="text-slate-800 font-bold mt-1">
                 Nota: {estudianteDetalle.nota_final ?? "Sin calificar"} ·{" "}
                 {estudianteDetalle.estado}

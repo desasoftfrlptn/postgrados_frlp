@@ -1,4 +1,3 @@
-
 import type { OpcionMenuPerfil } from "../../shared/componentes/BarraNavegacionPerfil";
 
 // Navegación del perfil Estudiante.
@@ -12,6 +11,11 @@ export const menuEstudiante: OpcionMenuPerfil[] = [
     texto: "Estado académico",
     icono: "📊",
     ruta: "/dashboard/estado-academico",
+  },
+  {
+    texto: "Seminarios",
+    icono: "📖",
+    ruta: "/dashboard/seminarios",
   },
   {
     texto: "Trabajo final / Tesis",

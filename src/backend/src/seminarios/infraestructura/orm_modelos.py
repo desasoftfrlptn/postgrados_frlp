@@ -44,9 +44,9 @@ class SeminarioORM(Base):
         UUID(as_uuid=True),
         ForeignKey(
             "usuarios.id",
-            ondelete="RESTRICT",
+            ondelete="SET NULL",
         ),
-        nullable=False,
+        nullable=True,
     )
 
     fecha_inicio = Column(
@@ -67,7 +67,14 @@ class SeminarioORM(Base):
 
 class InscripcionSeminarioORM(Base):
     __tablename__ = "inscripciones_seminario"
-     
+    __table_args__ = (
+        UniqueConstraint(
+            "seminario_id",
+            "legajo_id",
+            name="uq_inscripcion_seminario_legajo",
+        ),
+    )
+
     id = Column(
         UUID(as_uuid=True),
         primary_key=True,

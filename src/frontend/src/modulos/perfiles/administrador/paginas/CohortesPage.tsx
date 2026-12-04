@@ -1,3 +1,4 @@
+import "../estilos/Administrador.css";
 import EditarCohorte from "../../shared/componentes/EditarCohorte";
 // Permite administrar los ciclos y cohortes de las carreras.
 
@@ -61,7 +62,7 @@ export default function CohortesPage() {
 
   const { user } = useAuth();
 
-  const [editando, setEditando] = useState<Cohorte | null>(null);
+  const [gestionId, setGestionId] = useState<string | null>(null);
   const [cohortes, setCohortes] =
     useState<Cohorte[]>([]);
 
@@ -242,6 +243,16 @@ export default function CohortesPage() {
   };
 
 
+  const eliminar = (cohorte: Cohorte) => {
+    if (!user?.token) return;
+    const token = user.token;
+    confirmacion.solicitar({ titulo: "Eliminar cohorte", descripcion: `¿Eliminar ${cohorte.nombre}? Si tiene registros académicos asociados, se conservará.`, textoConfirmar: "Eliminar", peligroso: true, ejecutar: async () => {
+      setError(""); setMensaje("");
+      try { await api.delete<void>(`/cohortes/${cohorte.id}`, token); setMensaje("Registro eliminado correctamente."); await cargarCohortes(); }
+      catch (e) { setError(e instanceof Error ? e.message : "No se pudo eliminar el registro."); }
+    } });
+  };
+
   const cambiarEstado = async (cohorte: Cohorte) => {
     if (!user) {
       return;
@@ -310,12 +321,7 @@ export default function CohortesPage() {
     `${cohorte.nombre} ${obtenerNombreCarrera(cohorte.carrera_id)}`.toLowerCase().includes(busqueda.trim().toLowerCase())
   );
 
-  if (editando && user?.token) return <EditarCohorte cohorte={editando} carreras={carreras} token={user?.token} cancelar={() => { setEditando(null); void cargarCohortes(); }} guardada={actualizada => {
-    setCohortes(actuales => actuales.map(c => c.id === actualizada.id ? actualizada : c));
-    setEditando(null);
-    setMensaje("La cohorte fue modificada correctamente.");
-  }} />;
-
+  const gestion = cohortes.find(c => c.id === gestionId);
   return (
     <section>
       <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -329,13 +335,13 @@ export default function CohortesPage() {
           </p>
         </div>
 
-        <button
+        {!gestion && <button
           type="button"
-          onClick={abrirNuevaCohorte}
+          onClick={() => { setGestionId(null); abrirNuevaCohorte(); }}
           className="rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
         >
           + Nueva cohorte
-        </button>
+        </button>}
       </header>
 
 
@@ -357,6 +363,11 @@ export default function CohortesPage() {
       )}
 
 
+      {gestion && user?.token && <EditarCohorte key={gestion.id} modoGestion cohorte={gestion} carreras={carreras} token={user.token} cancelar={() => setGestionId(null)} guardada={actualizada => {
+        setCohortes(actuales => actuales.map(c => c.id === actualizada.id ? actualizada : c));
+        setGestionId(null);
+        setMensaje("La cohorte fue modificada correctamente.");
+      }} cambiarEstado={() => cambiarEstado(gestion)} />}
       {mostrarFormulario && (
         <form
           onSubmit={guardarCohorte}
@@ -510,10 +521,8 @@ export default function CohortesPage() {
       )}
 
 
-      <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-gray-900">
-          Listado de cohortes
-        </h2>
+      {!gestion && <>
+      <div className="w-full min-w-0">
 
 
         <div className="admin-filtros-academicos">
@@ -523,6 +532,12 @@ export default function CohortesPage() {
 <div className="admin-filtro-campo"><label htmlFor="filtro-anio-cohorte">Año</label><select id="filtro-anio-cohorte" value={anioFiltro} onChange={e => setAnioFiltro(e.target.value)}><option value="">Todos</option>{Array.from(new Set(cohortes.map(c => c.anio))).sort((a,b) => b-a).map(anio => <option key={anio} value={anio}>{anio}</option>)}</select></div>
         <button type="button" className="admin-limpiar-filtros" onClick={() => { setEstadoFiltro("todos"); setBusqueda(""); setCarreraFiltro(""); setAnioFiltro(""); }}>Limpiar filtros</button>
       </div>
+        {!cargando && (
+          <p role="status" className="admin-resultado-filtros">
+            {cohortesFiltradas.length} de {cohortes.length} resultados
+          </p>
+        )}
+
         {cargando ? (
           <p className="mt-4 text-gray-500">
             Cargando cohortes...
@@ -532,10 +547,10 @@ export default function CohortesPage() {
             {cohortes.length === 0 ? "Todavía no hay cohortes registradas." : "No hay cohortes que coincidan con los filtros."}
           </p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b border-gray-200 text-sm text-gray-500">
+          <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+            <table className="admin-tabla-cohortes w-full text-left">
+              <thead className="bg-gray-100">
+                <tr className="border-b border-gray-200 text-gray-900">
                   <th className="px-3 py-3">Año</th>
                   <th className="px-3 py-3">Nombre</th>
                   <th className="px-3 py-3">Carrera</th>
@@ -549,7 +564,7 @@ export default function CohortesPage() {
                 {cohortesFiltradas.map((cohorte) => (
                   <tr
                     key={cohorte.id}
-                    className="border-b border-gray-100"
+                    className="border-t border-gray-200"
                   >
                     <td className="px-3 py-3">
                       {cohorte.anio}
@@ -575,25 +590,17 @@ export default function CohortesPage() {
                     </td>
 
                     <td className="px-3 py-3">
-                      {cohorte.abierta
-                        ? "Abierta"
-                        : "Cerrada"}
+                      <span className={
+                        cohorte.abierta
+                          ? "font-semibold text-green-700"
+                          : "font-semibold text-gray-500"
+                      }>
+                        {cohorte.abierta ? "Abierta" : "Cerrada"}
+                      </span>
                     </td>
                     <td className="px-3 py-3">
-                      <button type="button" className="mr-2 rounded-md border px-3 py-2 text-sm font-semibold" aria-label={`Editar ${cohorte.nombre}`} onClick={() => { setError(""); setMensaje(""); setEditando(cohorte); }} disabled={confirmacion.abierto}>Editar</button>
-                        <button
-                        type="button"
-                        onClick={() => cambiarEstado(cohorte)}
-                        className={
-                          cohorte.abierta
-                            ? "rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700"
-                            : "rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"
-                        }
-                      >
-                        {cohorte.abierta
-                          ? "Cerrar cohorte"
-                          : "Abrir cohorte"}
-                      </button>
+                      <button type="button" className="admin-accion-gestionar" onClick={() => setGestionId(cohorte.id)}>Gestionar</button>
+                          <button type="button" className="admin-accion-eliminar" onClick={() => eliminar(cohorte)}>Eliminar</button>
                     </td>
                   </tr>
                 ))}
@@ -601,7 +608,8 @@ export default function CohortesPage() {
             </table>
           </div>
         )}
-      </article>
+      </div>
+      </>}
       <ConfirmacionModal
         abierto={confirmacion.abierto}
         titulo={confirmacion.titulo}
