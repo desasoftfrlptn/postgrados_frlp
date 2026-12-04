@@ -67,6 +67,7 @@ Lee en este orden antes de escribir código:
 6. 🚀 [`onboarding/Guia_KickOff.md`](docs/onboarding/GUIA_KICKOFF.md) — Qué entregar en la semana 3
 7. 🔌 [`docs/DATA_MAPPING.md`](docs/DATA_MAPPING.md) — **Mapeo de datos Frontend ↔ Backend (FastAPI)**
 8. ⚡ [`onboarding/GUIA_RAPIDA_CORE.md`](onboarding/GUIA_RAPIDA_CORE.md) — **Cómo levantar y mostrar el Core actual** (backend + frontend, usuarios de prueba, guion de demo)
+9. 📘 [`docs/MANUAL_DE_USUARIO.md`](docs/MANUAL_DE_USUARIO.md) — **Manual de usuario** por rol: aspirante, estudiante, coordinación, dirección, docente y CPR
 ---
 
 ## Estructura de Módulos
@@ -92,7 +93,7 @@ Los módulos B, C y D viven en `apps/backend/src/{carga_academica,seguimiento_gr
 # 1. Cloná el repositorio y entrá a la rama del Core
 git clone https://github.com/Bebedor22/postgrados_frlp.git
 cd postgrados_frlp
-git checkout feature/backend-core
+git checkout main
 
 # 2. Configurá las variables de entorno (y cambiá JWT_SECRET en el .env)
 cp .env.example .env          # En PowerShell: Copy-Item .env.example .env

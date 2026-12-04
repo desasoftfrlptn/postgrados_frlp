@@ -41,6 +41,21 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ---
 
+## [v1.0.0] — Entrega final integrada (04/12/2026)
+
+Integración de la rama `origin/backend` en `main` y cierre de la entrega.
+
+### Added
+- Manual de usuario por rol en `docs/MANUAL_DE_USUARIO.md`
+- Enlace al manual desde el README
+
+### Changed
+- `main` incorpora el Core completo y los módulos B, C y D (46 commits, 207 archivos)
+- El quickstart del README usa `main` en lugar de la rama `feature/backend-core`
+- `.idea/` deja de trackearse y se agrega al `.gitignore`
+
+---
+
 ## [v1.0.0-core] — Entrega final del Core (17/11/2026)
 
 Rama `feature/backend-core`. Detalle de decisiones en `docs/adr/ADR-005-decisiones-del-core.md`.

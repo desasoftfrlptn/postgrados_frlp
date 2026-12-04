@@ -3,3 +3,6 @@
 
 # Entornos virtuales de Python creados por error en la raíz
 .venv/
+
+# Configuración local del IDE (WebStorm/IntelliJ)
+.idea/
