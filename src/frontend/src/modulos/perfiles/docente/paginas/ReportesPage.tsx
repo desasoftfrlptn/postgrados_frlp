@@ -8,6 +8,7 @@ import {
   exportarSeminarioExcel,
   type AlumnoSeminarioExcel,
   type AsistenciaSeminarioExcel,
+  type TipoReporteSeminario,
 } from "../utils/exportarSeminarioExcel";
 
 interface SeminarioDocente {
@@ -21,7 +22,7 @@ export default function ReportesPage() {
 
   const [seminarios, setSeminarios] = useState<SeminarioDocente[]>([]);
   const [seminarioId, setSeminarioId] = useState("");
-  const [tipoReporte, setTipoReporte] = useState("acta");
+  const [tipoReporte, setTipoReporte] = useState<TipoReporteSeminario>("acta");
   const [cargando, setCargando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,13 +74,67 @@ export default function ReportesPage() {
 
       const sem = seminarios.find((s) => s.id === seminarioId);
 
-      const Encabezado =
-        "DNI;Apellido y Nombre;Correo;Carrera;Asistencias;Total Clases;% Asistencia;Nota Final;Estado";
+      const celda = (valor: unknown) =>
+        `"${String(valor ?? "").replaceAll('"', '""')}"`;
 
-      const filas = alumnos.map(
-        (a) =>
-          `${a.dni_pasaporte};"${a.apellido}, ${a.nombre}";${a.correo_electronico};"${a.carrera_elegida}";${a.asistencias};${a.total_clases};${a.porcentaje_asistencia === null ? "" : `${a.porcentaje_asistencia}%`};${a.nota_final ?? "-"};${a.estado}`
-      );
+      const fila = (valores: unknown[]) =>
+        valores.map(celda).join(";");
+
+      let Encabezado: string;
+      let filas: string[];
+
+      if (tipoReporte === "estudiantes") {
+        Encabezado = "DNI;Apellido;Nombre;Correo;Carrera";
+
+        filas = alumnos.map((a) =>
+          fila([
+            a.dni_pasaporte,
+            a.apellido,
+            a.nombre,
+            a.correo_electronico,
+            a.carrera_elegida,
+          ])
+        );
+      } else if (tipoReporte === "asistencia") {
+        const asistencias =
+          await api.get<AsistenciaSeminarioExcel[]>(
+            "/seminarios/mis-asistencias",
+            user.token
+          );
+
+        Encabezado =
+          "DNI;Estudiante;Carrera;Fecha;Presente;% Acumulado";
+
+        filas = asistencias
+          .filter((a) => a.seminario_id === seminarioId)
+          .map((a) =>
+            fila([
+              a.dni_pasaporte,
+              a.alumno,
+              a.carrera_elegida,
+              a.fecha,
+              a.presente ? "Sí" : "No",
+              a.porcentaje_asistencia,
+            ])
+          );
+      } else {
+        Encabezado =
+          "DNI;Apellido y Nombre;Correo;Carrera;Asistencias;Total Clases;% Asistencia;Nota Final;Estado";
+
+        filas = alumnos.map((a) =>
+          fila([
+            a.dni_pasaporte,
+            `${a.apellido}, ${a.nombre}`,
+            a.correo_electronico,
+            a.carrera_elegida,
+            a.asistencias,
+            a.total_clases,
+            a.porcentaje_asistencia,
+            a.nota_final,
+            a.estado,
+          ])
+        );
+      }
 
       const contenidoCsv = "\uFEFF" + [Encabezado, ...filas].join("\n");
 
@@ -93,8 +148,13 @@ export default function ReportesPage() {
       link.href = url;
       link.download = `${tipoReporte}_${(sem?.nombre ?? "seminario").replace(/\s+/g, "_")}.csv`;
 
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
+      link.remove();
+
+      window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1000);
 
       setMensaje(
         `Planilla CSV descargada con éxito (${alumnos.length} estudiante/s).`
@@ -153,7 +213,8 @@ export default function ReportesPage() {
       await exportarSeminarioExcel(
         seminario.nombre,
         alumnos,
-        asistenciasDelSeminario
+        asistenciasDelSeminario,
+        tipoReporte
       );
 
       setMensaje(
@@ -253,7 +314,9 @@ export default function ReportesPage() {
                   name="tipoReporte"
                   required
                   value={tipoReporte}
-                  onChange={(event) => setTipoReporte(event.target.value)}
+                  onChange={(event) =>
+                    setTipoReporte(event.target.value as TipoReporteSeminario)
+                  }
                   disabled={cargando}
                   className="border border-slate-300 rounded-md p-2 text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >

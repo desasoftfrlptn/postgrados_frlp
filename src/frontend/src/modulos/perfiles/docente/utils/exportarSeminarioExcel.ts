@@ -1,6 +1,11 @@
 
 import ExcelJS from "exceljs";
 
+export type TipoReporteSeminario =
+  | "estudiantes"
+  | "asistencia"
+  | "acta";
+
 export interface AlumnoSeminarioExcel {
   dni_pasaporte: string;
   apellido: string;
@@ -54,12 +59,14 @@ function configurarEncabezado(
 export async function exportarSeminarioExcel(
   nombreSeminario: string,
   alumnos: AlumnoSeminarioExcel[],
-  asistencias: AsistenciaSeminarioExcel[]
+  asistencias: AsistenciaSeminarioExcel[],
+  tipoReporte: TipoReporteSeminario | "todos" = "todos"
 ): Promise<void> {
   const libro = new ExcelJS.Workbook();
   libro.creator = "Sistema de Gestión de Posgrados";
   libro.created = new Date();
 
+  if (tipoReporte === "estudiantes" || tipoReporte === "todos") {
   // Hoja 1: Estudiantes
   const hojaEstudiantes = libro.addWorksheet("Estudiantes");
 
@@ -81,6 +88,9 @@ export async function exportarSeminarioExcel(
     }))
   );
 
+  }
+
+  if (tipoReporte === "acta" || tipoReporte === "todos") {
   // Hoja 2: Calificaciones
   const hojaCalificaciones = libro.addWorksheet("Calificaciones");
 
@@ -106,6 +116,9 @@ export async function exportarSeminarioExcel(
 
   hojaCalificaciones.getColumn("asistencia").numFmt = '0.00"%"';
 
+  }
+
+  if (tipoReporte === "asistencia" || tipoReporte === "todos") {
   // Hoja 3: Asistencias
   const hojaAsistencias = libro.addWorksheet("Asistencias");
 
@@ -131,6 +144,8 @@ export async function exportarSeminarioExcel(
 
   hojaAsistencias.getColumn("porcentaje").numFmt = '0.00"%"';
 
+  }
+
   // Generar y descargar el archivo
   const buffer = await libro.xlsx.writeBuffer();
   const blob = new Blob([new Uint8Array(buffer).buffer as ArrayBuffer], {
@@ -148,5 +163,8 @@ export async function exportarSeminarioExcel(
   document.body.appendChild(enlace);
   enlace.click();
   enlace.remove();
-  URL.revokeObjectURL(url);
+
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
 }

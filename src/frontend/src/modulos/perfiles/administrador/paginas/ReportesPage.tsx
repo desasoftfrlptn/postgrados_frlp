@@ -94,6 +94,9 @@ export default function ReportesPage() {
     const [estado, setEstado] = useState("");
     const [grafico, setGrafico] = useState("");
     const [intento, setIntento] = useState(0);
+    const [descargandoExcel, setDescargandoExcel] = useState(false);
+    const [errorDescarga, setErrorDescarga] =
+        useState<string | null>(null);
 
     const consulta = new URLSearchParams();
 
@@ -273,8 +276,12 @@ export default function ReportesPage() {
     }
 
     async function descargarExcel() {
-        if (!reporte) return;
+        if (!reporte || descargandoExcel) return;
 
+        setErrorDescarga(null);
+        setDescargandoExcel(true);
+
+        try {
         const libro = new ExcelJS.Workbook();
         libro.creator = "Sistema de Gestión de Posgrados";
         libro.created = new Date();
@@ -334,6 +341,16 @@ export default function ReportesPage() {
         enlace.remove();
 
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        } catch (err) {
+            setErrorDescarga(
+                err instanceof Error
+                    ? err.message
+                    : "No se pudo descargar el archivo Excel."
+            );
+        } finally {
+            setDescargandoExcel(false);
+        }
     }
 
     return (
@@ -360,13 +377,22 @@ export default function ReportesPage() {
                     <button
                         type="button"
                         className="admin-descargar-excel"
-                        disabled={!reporte}
+                        disabled={!reporte || descargandoExcel}
                         onClick={descargarExcel}
                     >
-                        Descargar Excel
+                        {descargandoExcel
+                            ? "Generando Excel..."
+                            : "Descargar Excel"}
                     </button>
                 </div>
             </header>
+
+            {errorDescarga && (
+                <MensajeSistema
+                    tipo="error"
+                    texto={errorDescarga}
+                />
+            )}
 
             <div className="admin-panel admin-reportes-filtros">
                 <h2>Filtros de consulta</h2>
