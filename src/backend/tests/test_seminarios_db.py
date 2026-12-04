@@ -14,6 +14,8 @@ from src.compartido.conexion import Base
 from src.inscripcion.infraestructura.cohortes_modelos import CohorteORM
 from src.inscripcion.infraestructura.orm_modelos import LegajoORM
 from src.seminarios.aplicacion.servicio import (
+    anular_calificacion_seminario,
+    desvincular_alumno_seminario,
     inscribir_alumno_seminario,
     listar_alumnos_seminario,
     registrar_asistencia_clase,
@@ -167,6 +169,7 @@ async def limpiar_escenario(db, datos):
     )
     await db.commit()
 
+
 async def test_asistencia_idempotente_misma_fecha_en_db(db_real):
     datos = await crear_escenario_seminario(db_real)
     try:
@@ -279,13 +282,41 @@ async def test_ownership_seminario_otro_docente_rechazado_en_db(db_real):
         otro_doc_id = datos["otro_docente"].id
         leg_id = datos["legajo"].id
 
+        # El docente ajeno no puede inscribir alumnos.
         with pytest.raises(HTTPException) as err_inscribir:
-            await inscribir_alumno_seminario(sem_id, leg_id, None, otro_doc_id, db_real)
+            await inscribir_alumno_seminario(
+                sem_id, leg_id, None, otro_doc_id, db_real
+            )
         assert err_inscribir.value.status_code == 403
 
+        # El docente ajeno no puede registrar asistencias.
         with pytest.raises(HTTPException) as err_asistencia:
-            await registrar_asistencia_clase(sem_id, date.today(), [leg_id], otro_doc_id, db_real)
+            await registrar_asistencia_clase(
+                sem_id, date.today(), [leg_id], otro_doc_id, db_real
+            )
         assert err_asistencia.value.status_code == 403
+
+        # El docente ajeno no puede desvincular alumnos.
+        with pytest.raises(HTTPException) as err_desvincular:
+            await desvincular_alumno_seminario(
+                sem_id, leg_id, otro_doc_id, db_real
+            )
+        assert err_desvincular.value.status_code == 403
+
+        # El docente ajeno no puede registrar calificaciones.
+        with pytest.raises(HTTPException) as err_calificar:
+            await registrar_calificacion_seminario(
+                sem_id, leg_id, 8.5, otro_doc_id, db_real
+            )
+        assert err_calificar.value.status_code == 403
+
+        # El docente ajeno no puede anular calificaciones.
+        with pytest.raises(HTTPException) as err_anular:
+            await anular_calificacion_seminario(
+                sem_id, leg_id, otro_doc_id, db_real
+            )
+        assert err_anular.value.status_code == 403
+
     finally:
         await limpiar_escenario(db_real, datos)
 
