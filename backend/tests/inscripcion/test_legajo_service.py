@@ -11,17 +11,20 @@ class FakeLegajoRepo:
         self.cohorte = SimpleNamespace(id=uuid4(), anio=2026, nombre="Cohorte 1", inscripcion_abierta=True)
         self.legajo = SimpleNamespace(id=uuid4(), cohorte_id=self.cohorte.id, estado="EN_REVISION", usuario_id=None, email="alumno@ejemplo.com", numero_legajo=None)
         self.dni_duplicado = False
+        self.dnis_por_cohorte: set[tuple[UUID, str]] = set()
         self.auditorias = []
         self.creados = []
         self.guardar = AsyncMock(side_effect=lambda item: item)
         self.preparar_cuenta_estudiante = AsyncMock(return_value=None)
     async def obtener_cohorte(self, _): return self.cohorte
-    async def existe_dni_en_cohorte(self, *_): return self.dni_duplicado
+    async def existe_dni_en_cohorte(self, cohorte_id, dni): return self.dni_duplicado or ((cohorte_id, dni) in self.dnis_por_cohorte)
     async def crear(self, datos):
         values = dict(datos)
         values.update(id=uuid4(), usuario_id=None, numero_legajo=None, semaforo="VERDE", semaforo_manual=False, fecha_activacion=None, created_at=datetime.now(timezone.utc), updated_at=datetime.now(timezone.utc))
         item = SimpleNamespace(**values)
-        self.creados.append(item); return item
+        self.creados.append(item)
+        self.dnis_por_cohorte.add((values["cohorte_id"], values["dni"]))
+        return item
     async def listar(self, *, offset, limit, filtros): return ([], 0)
     async def obtener_por_id(self, _): return self.legajo
     async def contar_numeros_legajo(self, _): return 4
@@ -110,3 +113,25 @@ async def test_activar_prepara_cuenta_estudiante(repo):
     assert legajo.estado == "ACTIVO"
     assert token == "token-activacion"
     repo.preparar_cuenta_estudiante.assert_awaited_once_with(legajo)
+
+@pytest.mark.asyncio
+async def test_crear_legajo_permite_mismo_dni_en_otra_cohorte(repo, datos_legajo):
+    otra_cohorte = SimpleNamespace(
+        id=uuid4(), anio=2027, nombre="Cohorte 2", inscripcion_abierta=True
+    )
+    service = LegajoService(repo)
+
+    primer_legajo = await service.crear_legajo(
+        datos_legajo, cohorte_autorizada=repo.cohorte.id
+    )
+
+    repo.obtener_cohorte = AsyncMock(return_value=otra_cohorte)
+    datos_segunda = dict(datos_legajo, cohorte_id=otra_cohorte.id, email="otro@ejemplo.com")
+
+    segundo_legajo = await service.crear_legajo(
+        datos_segunda, cohorte_autorizada=otra_cohorte.id
+    )
+
+    assert primer_legajo.cohorte_id == repo.cohorte.id
+    assert segundo_legajo.cohorte_id == otra_cohorte.id
+    assert segundo_legajo.dni == primer_legajo.dni
