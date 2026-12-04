@@ -36,7 +36,8 @@ class LegajoService:
         dni = datos["dni"].strip()
         if await self._repository.existe_dni_en_cohorte(datos["cohorte_id"], dni):
             raise ConflictoLegajo(
-                "El DNI ingresado ya existe dos veces en la cohorte actual", "dni"
+                "Ya existe una inscripcion con este DNI para la cohorte actual", "dni"
+                # "El DNI ingresado ya existe dos veces en la cohorte actual", "dni"
             )
 
         datos = dict(datos)
