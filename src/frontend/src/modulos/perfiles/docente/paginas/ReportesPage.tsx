@@ -1,8 +1,14 @@
-// Página responsable de permitir al docente generar y descargar reportes de sus seminarios.
+
+// Página responsable de generar y descargar reportes de los seminarios del docente.
 
 import { useEffect, useState } from "react";
 import { api } from "../../../../shared/api/client";
 import { useAuth } from "../../../manejo-sesion/useAuth";
+import {
+  exportarSeminarioExcel,
+  type AlumnoSeminarioExcel,
+  type AsistenciaSeminarioExcel,
+} from "../utils/exportarSeminarioExcel";
 
 interface SeminarioDocente {
   id: string;
@@ -10,50 +16,45 @@ interface SeminarioDocente {
   carrera_nombre: string;
 }
 
-interface AlumnoSeminario {
-  dni_pasaporte: string;
-  apellido: string;
-  nombre: string;
-  correo_electronico: string;
-  carrera_elegida: string;
-  asistencias: number;
-  total_clases: number;
-  porcentaje_asistencia: number | null;
-  nota_final: number | null;
-  estado: string;
-}
-
 export default function ReportesPage() {
   const { user } = useAuth();
+
   const [seminarios, setSeminarios] = useState<SeminarioDocente[]>([]);
   const [seminarioId, setSeminarioId] = useState("");
   const [tipoReporte, setTipoReporte] = useState("acta");
+  const [cargando, setCargando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function cargarSeminarios() {
       if (!user?.token) return;
+
       try {
         const lista = await api.get<SeminarioDocente[]>(
           "/seminarios/mis-seminarios",
           user.token
         );
+
         setSeminarios(lista);
+
         if (lista.length > 0) {
           setSeminarioId(lista[0].id);
         }
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Error al cargar seminarios."
+          err instanceof Error
+            ? err.message
+            : "Error al cargar seminarios."
         );
       }
     }
+
     cargarSeminarios();
   }, [user?.token]);
 
-  const handleDescargar = async (event: React.FormEvent) => {
-    event.preventDefault();
+  // Descarga CSV: conserva la implementación original.
+  const handleDescargarCsv = async () => {
     setMensaje(null);
     setError(null);
 
@@ -62,36 +63,110 @@ export default function ReportesPage() {
       return;
     }
 
+    setCargando(true);
+
     try {
-      const alumnos = await api.get<AlumnoSeminario[]>(
+      const alumnos = await api.get<AlumnoSeminarioExcel[]>(
         `/seminarios/${seminarioId}/estudiantes`,
         user.token
       );
+
       const sem = seminarios.find((s) => s.id === seminarioId);
+
       const Encabezado =
         "DNI;Apellido y Nombre;Correo;Carrera;Asistencias;Total Clases;% Asistencia;Nota Final;Estado";
+
       const filas = alumnos.map(
         (a) =>
           `${a.dni_pasaporte};"${a.apellido}, ${a.nombre}";${a.correo_electronico};"${a.carrera_elegida}";${a.asistencias};${a.total_clases};${a.porcentaje_asistencia === null ? "" : `${a.porcentaje_asistencia}%`};${a.nota_final ?? "-"};${a.estado}`
       );
+
       const contenidoCsv = "\uFEFF" + [Encabezado, ...filas].join("\n");
+
       const blob = new Blob([contenidoCsv], {
         type: "text/csv;charset=utf-8;",
       });
+
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
+
       link.href = url;
       link.download = `${tipoReporte}_${(sem?.nombre ?? "seminario").replace(/\s+/g, "_")}.csv`;
+
       link.click();
       URL.revokeObjectURL(url);
 
       setMensaje(
-        `Planilla descargada con éxito (${alumnos.length} estudiante/s).`
+        `Planilla CSV descargada con éxito (${alumnos.length} estudiante/s).`
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No se pudo generar el reporte."
+        err instanceof Error
+          ? err.message
+          : "No se pudo generar el reporte CSV."
       );
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  // Descarga Excel: genera un libro con tres hojas.
+  const handleDescargarExcel = async (
+    event: React.FormEvent
+  ) => {
+    event.preventDefault();
+
+    setMensaje(null);
+    setError(null);
+
+    if (!user?.token || !seminarioId) {
+      setError("Seleccioná un seminario antes de descargar.");
+      return;
+    }
+
+    setCargando(true);
+
+    try {
+      const [alumnos, todasLasAsistencias] = await Promise.all([
+        api.get<AlumnoSeminarioExcel[]>(
+          `/seminarios/${seminarioId}/estudiantes`,
+          user.token
+        ),
+        api.get<AsistenciaSeminarioExcel[]>(
+          "/seminarios/mis-asistencias",
+          user.token
+        ),
+      ]);
+
+      const seminario = seminarios.find(
+        (item) => item.id === seminarioId
+      );
+
+      if (!seminario) {
+        throw new Error("No se encontró el seminario seleccionado.");
+      }
+
+      const asistenciasDelSeminario = todasLasAsistencias.filter(
+        (asistencia) => asistencia.seminario_id === seminarioId
+      );
+
+      await exportarSeminarioExcel(
+        seminario.nombre,
+        alumnos,
+        asistenciasDelSeminario
+      );
+
+      setMensaje(
+        `Excel descargado correctamente. ${alumnos.length} estudiante/s y ${asistenciasDelSeminario.length} registro/s de asistencia.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo generar el archivo Excel."
+      );
+    } finally {
+      setCargando(false);
     }
   };
 
@@ -99,7 +174,9 @@ export default function ReportesPage() {
     <section className="perfil-pagina animate-fade-in">
       <header className="perfil-pagina-encabezado">
         <h1>Reportes y Planillas</h1>
-        <p>Generá y descargá listados y actas de los seminarios que dictás.</p>
+        <p>
+          Generá y descargá listados y actas de los seminarios que dictás.
+        </p>
       </header>
 
       {mensaje && (
@@ -121,10 +198,10 @@ export default function ReportesPage() {
       )}
 
       <article className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-6 p-6">
-        <form onSubmit={handleDescargar} className="space-y-6">
+        <form onSubmit={handleDescargarExcel} className="space-y-6">
           <fieldset className="border border-slate-200 p-5 rounded-md bg-slate-50">
             <legend className="text-sm font-bold text-slate-700 px-3 bg-slate-50 border border-slate-200 rounded-md">
-              Configuración de Descarga
+              Configuración de descarga
             </legend>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
@@ -138,20 +215,23 @@ export default function ReportesPage() {
                     *
                   </span>
                 </label>
+
                 <select
                   id="seminario"
                   name="seminario"
                   required
                   value={seminarioId}
-                  onChange={(e) => setSeminarioId(e.target.value)}
+                  onChange={(event) => setSeminarioId(event.target.value)}
+                  disabled={seminarios.length === 0 || cargando}
                   className="border border-slate-300 rounded-md p-2 text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {seminarios.length === 0 && (
                     <option value="">Sin seminarios asignados</option>
                   )}
-                  {seminarios.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.nombre} ({s.carrera_nombre})
+
+                  {seminarios.map((seminario) => (
+                    <option key={seminario.id} value={seminario.id}>
+                      {seminario.nombre} ({seminario.carrera_nombre})
                     </option>
                   ))}
                 </select>
@@ -167,12 +247,14 @@ export default function ReportesPage() {
                     *
                   </span>
                 </label>
+
                 <select
                   id="tipoReporte"
                   name="tipoReporte"
                   required
                   value={tipoReporte}
-                  onChange={(e) => setTipoReporte(e.target.value)}
+                  onChange={(event) => setTipoReporte(event.target.value)}
+                  disabled={cargando}
                   className="border border-slate-300 rounded-md p-2 text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="estudiantes">
@@ -189,13 +271,22 @@ export default function ReportesPage() {
             </div>
           </fieldset>
 
-          <footer className="flex justify-end pt-2">
+          <footer className="flex flex-wrap justify-end gap-3 pt-2">
             <button
-              type="submit"
-              disabled={!seminarioId}
+              type="button"
+              onClick={handleDescargarCsv}
+              disabled={!seminarioId || cargando}
               className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-bold rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
             >
-              ↓ Descargar Documento
+              ↓ Descargar CSV
+            </button>
+
+            <button
+              type="submit"
+              disabled={!seminarioId || cargando}
+              className="px-6 py-2 bg-green-600 hover:bg-green-700 disabled:bg-slate-400 text-white font-bold rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+            >
+              ↓ Descargar Excel
             </button>
           </footer>
         </form>
