@@ -1,213 +1,356 @@
-# Guía de Contribución — postgrado Posgrado
+# Guía de contribución — Sistema de Gestión de Posgrados
 
-Leé este documento antes de hacer tu primer commit. Estas convenciones existen para que el trabajo de 4 personas en paralelo no genere caos.
+**UTN Facultad Regional La Plata · Desarrollo de Software · 2026**
 
----
+Esta guía establece las pautas de trabajo de los cuatro integrantes del equipo para desarrollar, mantener e integrar funcionalidades sin sobrescribir cambios de otros compañeros ni comprometer la estabilidad de `main`.
 
-## 1. Estrategia de Ramas (GitFlow simplificado)
+## 1. Tecnologías del proyecto
 
+| Área | Tecnologías |
+|---|---|
+| Frontend | React, TypeScript, Vite y React Router |
+| Estilos | CSS y Tailwind CSS |
+| Backend | Python, FastAPI y Uvicorn |
+| Persistencia | SQLAlchemy y asyncpg |
+| Base de datos | PostgreSQL 15 |
+| Autenticación | JWT y control de acceso por roles |
+| Correo electrónico | SMTP |
+| Formularios | Google reCAPTCHA |
+| Testing frontend | Vitest y React Testing Library |
+| Testing backend | Pytest |
+| Calidad frontend | ESLint y TypeScript |
+| Infraestructura | Docker y Docker Compose |
+| Control de versiones | Git y GitHub |
+
+No incorporar dependencias nuevas sin justificar su necesidad y acordarlo con el equipo.
+
+## 2. Estructura general
+
+```text
+postgrados_frlp/
+├── src/
+│   ├── backend/
+│   │   ├── main.py
+│   │   ├── Dockerfile.dev
+│   │   ├── tests/
+│   │   └── src/
+│   │       ├── compartido/
+│   │       ├── inscripcion/
+│   │       ├── seminarios/
+│   │       └── ...
+│   └── frontend/
+│       ├── Dockerfile.dev
+│       ├── package.json
+│       ├── tests/
+│       └── src/
+│           ├── assets/
+│           ├── modulos/
+│           │   ├── calendario/
+│           │   ├── inscripcion/
+│           │   ├── manejo-sesion/
+│           │   ├── perfiles/
+│           │   │   ├── administrador/
+│           │   │   ├── conduccion/
+│           │   │   ├── cpr/
+│           │   │   ├── docente/
+│           │   │   ├── estudiante/
+│           │   │   └── shared/
+│           │   └── ...
+│           └── shared/
+│               ├── api/
+│               ├── componentes/
+│               └── hooks/
+├── docs/
+├── docker-compose.yml
+├── .env.example
+├── .gitignore
+├── README.md
+└── CONTRIBUTING.md
 ```
-main          ← Solo versiones estables. Tags de release (v0.5, v1.0). NUNCA push directo.
-  └── develop ← Integración continua. Aquí mergean los features. NUNCA push directo.
-        └── feature/US-CORE-001-formulario-inscripcion  ← Tu rama de trabajo
-        └── feature/US-B-002-planilla-asistencia
-        └── fix/bug-descripcion-del-bug
-        └── docs/actualizar-asr
+
+El árbol es orientativo y muestra los módulos principales, no un inventario exhaustivo.
+
+- `src/frontend/src/modulos/`: funcionalidades organizadas por dominio.
+- `perfiles/shared/`: elementos reutilizables entre perfiles.
+- `src/frontend/src/shared/`: elementos transversales de toda la aplicación.
+- Backend: separar presentación, aplicación y persistencia según la estructura de cada dominio.
+
+## 3. Pautas de desarrollo
+
+### Frontend
+
+- Separar los componentes TSX de sus estilos CSS y respetar el diseño existente.
+- Reutilizar el cliente HTTP, los hooks, las validaciones y los componentes compartidos.
+- Utilizar `ConfirmacionModal` para operaciones de alta, modificación, baja y cambios de estado que requieran confirmación.
+- Cancelar una confirmación no debe generar peticiones de escritura. Evitar envíos duplicados.
+- Utilizar `MensajeSistema` para mensajes de éxito y error cuando corresponda.
+- Contemplar estados de carga, error, ausencia de resultados y reintento.
+- Mantener tipos explícitos y evitar `any` innecesarios.
+- Utilizar HTML semántico, etiquetas asociadas a los campos, navegación por teclado y foco visible.
+- Consumir datos reales de la API; no simular resultados académicos en producción.
+- Revisar todos los perfiles afectados antes de modificar componentes compartidos.
+
+### Backend
+
+- Mantener las reglas de negocio en los servicios correspondientes, evitando duplicarlas en rutas o frontend.
+- Validar los datos y permisos en el servidor, aunque también existan validaciones en la interfaz.
+- Preservar la integridad referencial y el historial académico.
+- Utilizar respuestas HTTP coherentes y mensajes de error comprensibles.
+- No registrar contraseñas, tokens, credenciales ni documentación personal en logs.
+- Actualizar las pruebas y la documentación de API cuando cambie un contrato.
+
+### Roles y reglas funcionales
+
+- ASPIRANTE: inscripción y consulta de seguimiento desde el sitio público, sin acceso a dashboards privados.
+- ALUMNO: acceso autenticado a sus propias funcionalidades académicas.
+- DOCENTE: gestión de los seminarios y estudiantes que le correspondan.
+- CPR: gestión y seguimiento de las funcionalidades académicas autorizadas.
+- COORDINADOR / Equipo de Conducción: gestión de inscripciones, legajos y seguimiento según permisos.
+- ADMINISTRADOR: administración institucional y del sistema según permisos.
+
+No ampliar los permisos de un rol para resolver un problema de visualización. Las restricciones del backend deben mantenerse.
+
+## 4. Levantar el entorno
+
+Requisitos: Git, Docker Desktop iniciado y Docker Compose compatible con la configuración del repositorio.
+
+Desde la raíz del proyecto:
+
+```bash
+# Crear el archivo local de configuración solo si no existe
+[ -f .env ] || cp .env.example .env
+
+# Validar y levantar los servicios
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
 ```
 
-**Regla de oro: Si no es un Pull Request, no existe.**
+| Servicio | Acceso |
+|---|---|
+| Frontend | http://localhost:3000 |
+| API REST | http://localhost:8000/api/v1 |
+| Swagger | http://localhost:8000/docs |
+| Healthcheck | http://localhost:8000/health |
+| PostgreSQL desde el host | localhost:5433 |
+| PostgreSQL entre contenedores | db:5432 |
 
----
+Compose espera que PostgreSQL esté saludable antes de iniciar el backend y que el backend responda al healthcheck antes de iniciar el frontend.
 
-## 2. Nomenclatura de Ramas
+## 5. Ramas de Git
 
-```
-feature/US-[MOD]-[NNN]-[descripcion-corta]
-fix/[descripcion-del-bug]
-docs/[descripcion]
-refactor/[descripcion]
-test/[descripcion]
-```
+`main` es la rama principal y debe mantenerse estable. Cada integrante trabaja en su propia rama, por ejemplo `rama-ursula`, `rama-julian`, `rama-matias` o `rama-jony`.
 
-**Ejemplos válidos:**
-- `feature/US-CORE-001-formulario-inscripcion`
-- `feature/US-B-002-planilla-asistencia`
-- `fix/validacion-dni-duplicado`
-- `docs/actualizar-swagger-legajos`
+Antes de crear una rama nueva, comprobar que no haya cambios pendientes:
 
-**Ejemplos inválidos:**
-- `mi-rama` ← sin contexto
-- `feature/arreglos` ← sin ID de historia
-- `WIP` ← nunca mergear Work In Progress
-
----
-
-## 3. Convención de Commits (Conventional Commits)
-
-Formato: `tipo(alcance): descripción en presente, sin mayúscula inicial, sin punto final`
-
-```
-feat(core): agrega validación de DNI en formulario de inscripción
-fix(auth): corrige expiración de JWT refresh token
-docs(api): actualiza swagger para endpoint de documentos
-test(semaforo): agrega tests para regla de semaforo rojo en Maestría
-refactor(legajo): extrae lógica de transición de estados a clase LegajoStateMachine
-chore(ci): configura pipeline de GitHub Actions para linting
+```bash
+git status
+git switch main
+git pull --ff-only origin main
+git switch -c rama-nombre
 ```
 
-**Tipos válidos:**
+Si la rama ya existe, usar `git switch rama-nombre` en lugar de crearla nuevamente.
 
-| Tipo | Cuándo usarlo |
-|------|--------------|
+```bash
+git branch --show-current
+git branch -a
+git remote -v
+```
+
+Verificar que el remoto corresponda al repositorio compartido por el equipo.
+
+## 6. Guardar cambios y crear commits
+
+Revisar primero qué archivos se modificaron:
+
+```bash
+git status
+git diff --stat
+git diff
+```
+
+Agregar únicamente los archivos relacionados con la tarea. Ejemplo desde la raíz:
+
+```bash
+git add src/frontend/src/modulos/perfiles/docente/paginas/EstudiantesPage.tsx
+git diff --cached --check
+git diff --cached --stat
+git diff --cached
+```
+
+Evitar `git add .` sin revisar previamente los archivos, para no incluir credenciales, archivos de prueba, imágenes cargadas localmente o eliminaciones accidentales.
+
+### Convención de commits
+
+Formato: `tipo(alcance): descripción en presente, sin punto final`.
+
+| Tipo | Uso |
+|---|---|
 | `feat` | Nueva funcionalidad |
-| `fix` | Corrección de bug |
-| `docs` | Cambios en documentación |
-| `test` | Agrega o modifica tests |
-| `refactor` | Refactorización sin cambio de comportamiento |
-| `chore` | Tareas de mantenimiento (CI, dependencias) |
-| `style` | Formato (linting, espacios) sin cambio de lógica |
+| `fix` | Corrección de errores |
+| `docs` | Documentación |
+| `test` | Pruebas automatizadas |
+| `refactor` | Reorganización sin cambiar comportamiento |
+| `chore` | Mantenimiento y configuración |
+| `style` | Formato sin cambio de lógica |
 
-**Referencia al requisito:** Si el commit implementa un requisito del SRS, incluirlo:
+Ejemplos:
+
+```bash
+git commit -m "feat(docente): agrega asociación de estudiantes"
+git commit -m "fix(inscripcion): corrige validación documental"
+git commit -m "docs(readme): actualiza instrucciones de instalación"
 ```
-feat(core): implementa upload de PDFs con validación MIME
 
-Implementa RF-CORE-002. El sistema verifica magic bytes del archivo
-antes de almacenarlo, independientemente del Content-Type del cliente.
+Referenciar la historia de usuario o requisito cuando corresponda.
+
+## 7. Subir una rama
+
+```bash
+# Primera vez
+git push -u origin rama-nombre
+
+# Siguientes veces
+git push
 ```
 
----
+Un push a una rama personal no modifica `main`.
 
-## 4. Pull Requests
+## 8. Mantener actualizada la rama
 
-### Cuándo abrir un PR
-- Cuando la historia de usuario está **funcionando** (no cuando está "casi lista")
-- Cuando los tests pasan localmente
-- Cuando el linter no tiene errores
+Desde la propia rama, con los cambios guardados:
 
-### Qué incluir en el PR
+```bash
+git fetch origin --prune
+git log HEAD..origin/main --oneline
+git merge origin/main
+```
 
-**Título:** Igual que el título de la historia de usuario. Ej: `[US-CORE-001] Formulario de inscripción de aspirantes`
+Si el log no muestra commits, la rama ya contiene el `main` remoto consultado.
 
-**Descripción (template):**
+En caso de conflictos, revisar los archivos indicados por `git status`, resolverlos conservando los cambios válidos de ambas partes y ejecutar las pruebas. No utilizar `push --force` para resolver conflictos.
+
+## 9. Validaciones antes de integrar
+
+Desde la raíz, con los contenedores levantados:
+
+```bash
+docker compose exec frontend npm run build
+docker compose exec frontend npm run lint
+docker compose exec frontend npm run test:run
+```
+
+Alternativamente, si las dependencias de frontend están instaladas localmente:
+
+```bash
+cd src/frontend
+npm ci
+npm run build
+npm run lint
+npm run test:run
+```
+
+Para el backend, ejecutar `python -m pytest` desde su entorno de desarrollo con las dependencias de prueba instaladas y una base de datos de pruebas correctamente configurada. No ejecutar pruebas destructivas sobre la base de desarrollo con datos importantes.
+
+No modificar expectativas de tests únicamente para hacerlos pasar. Adaptar las pruebas a cambios funcionales intencionales y conservar las verificaciones de permisos, confirmaciones, validaciones y manejo de errores.
+
+## 10. Pull Request e integración a main
+
+La integración debe respetar las reglas de la cátedra: utilizar Pull Request y obtener al menos una revisión aprobada antes del merge.
+
+Antes de solicitar revisión, comprobar que la funcionalidad funciona, el proyecto compila, el linter y las pruebas pasan, y no existen cambios ajenos a la tarea.
+
+### Plantilla de Pull Request
+
 ```markdown
 ## ¿Qué hace este PR?
-[Descripción de qué implementa en 2-3 oraciones]
+Descripción breve de la funcionalidad o corrección.
 
-## Historia de usuario
-Cierra #[número de issue en GitHub] — US-CORE-001
+## Historia de usuario / requisito
+Referencia al issue o requisito correspondiente.
 
 ## Cambios principales
-- [Lista de cambios relevantes]
+- Cambio 1
+- Cambio 2
 
-## Cómo probarlo
-1. Levantar el ambiente: `docker-compose up -d`
-2. Ir a `http://localhost:3000/inscripcion`
-3. Completar el formulario con datos válidos
-4. Verificar que el legajo aparece en el dashboard del coordinador
+## Validaciones realizadas
+- [ ] Build correcto
+- [ ] Lint correcto
+- [ ] Tests correctos
+- [ ] Prueba manual de la funcionalidad
 
-## Screenshots (si hay cambios de UI)
-[Imagen o GIF del antes/después]
-
-## Checklist del DoD
-- [ ] Tests pasando (cobertura ≥70% en lógica nueva)
-- [ ] Linter sin errores
-- [ ] Swagger actualizado (si hay endpoints nuevos)
-- [ ] Probado en la máquina de otro integrante
-- [ ] CHANGELOG.md actualizado
+## Impacto y observaciones
+Indicar cambios compartidos, variables de entorno o modificaciones de API.
 ```
 
-### Code Review: qué revisar
+Una integración directa por consola solo corresponde si las reglas de la cátedra y del equipo la autorizan expresamente. No debe utilizarse para omitir una revisión obligatoria.
 
-Como **reviewer**, enfocate en:
-1. **¿La lógica de negocio es correcta?** (¿el semáforo calcula bien? ¿la transición de estados es válida?)
-2. **¿Hay problemas de seguridad?** (¿se validan las entradas? ¿el endpoint tiene auth guard?)
-3. **¿Los tests cubren los casos edge?** (null, strings vacíos, valores límite)
-4. **¿El código es entendible?** (nombres claros, funciones cortas, comentarios donde hacen falta)
+## 11. Variables de entorno
 
-NO es responsabilidad del reviewer:
-- Encontrar typos de UI (eso va en un issue separado)
-- Revisar que el diseño "se vea lindo" (eso es del QA/UX)
+Nunca subir archivos `.env`, contraseñas, secretos JWT, credenciales SMTP ni claves privadas. Usar `.env.example` para documentar variables con valores de ejemplo.
 
----
+Al agregar una variable, actualizar `.env.example`, explicar su propósito y comunicar el cambio al equipo.
 
-## 5. Workflow Paso a Paso
+Docker Compose contempla, entre otras, las siguientes variables:
+
+| Variable | Finalidad |
+|---|---|
+| `DB_USER` | Usuario PostgreSQL |
+| `DB_PASSWORD` | Contraseña PostgreSQL |
+| `DB_NAME` | Nombre de la base de datos |
+| `DATABASE_URL` | Conexión del backend a PostgreSQL |
+| `SECRET_KEY` / `JWT_SECRET` | Secreto de autenticación |
+| `VITE_RECAPTCHA_SITE_KEY` | Clave pública de reCAPTCHA |
+
+Consultar `.env.example` para los nombres exactos de las variables SMTP y demás integraciones. Los valores predeterminados de Compose son exclusivamente para desarrollo. Dentro de Docker, la conexión a PostgreSQL utiliza `db:5432`, no `localhost`.
+
+## 12. Comandos útiles de Docker
 
 ```bash
-# 1. Siempre trabajar desde develop actualizado
-git checkout develop
-git pull origin develop
+# Levantar servicios
+docker compose up -d --build
 
-# 2. Crear rama para la historia
-git checkout -b feature/US-CORE-001-formulario-inscripcion
+# Ver estado
+docker compose ps
 
-# 3. Desarrollar, commitear frecuentemente (no solo al final)
-git add .
-git commit -m "feat(core): agrega campos básicos del formulario de inscripción"
-git commit -m "feat(core): agrega validación de DNI y email"
-git commit -m "test(core): agrega tests de validación del formulario"
+# Consultar logs
+docker compose logs -f backend frontend
 
-# 4. Antes de abrir el PR: sincronizar con develop
-git fetch origin develop
-git rebase origin/develop
-# Si hay conflictos: resolverlos, luego git rebase --continue
+# Reiniciar backend
+docker compose restart backend
 
-# 5. Push y abrir PR en GitHub
-git push origin feature/US-CORE-001-formulario-inscripcion
-# Abrir PR en GitHub contra la rama develop
+# Acceder a PostgreSQL
+docker exec -it postgrado-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
-# 6. Después del merge: limpiar rama local
-git checkout develop
-git pull origin develop
-git branch -d feature/US-CORE-001-formulario-inscripcion
+# Detener conservando los volúmenes
+docker compose down
 ```
+
+No ejecutar `docker compose down -v` salvo que se haya acordado eliminar los datos persistidos y exista un respaldo cuando sea necesario.
+
+La inicialización de tablas se realiza al iniciar FastAPI según la configuración documentada del proyecto. No ejecutar comandos de migración no verificados ni modificar el esquema manualmente sin coordinarlo con el equipo.
+
+## 13. Definition of Done
+
+Una tarea se considera terminada cuando:
+
+- [ ] Cumple los requisitos y criterios de aceptación.
+- [ ] Respeta los permisos y las reglas de negocio.
+- [ ] Conserva la consistencia visual y la accesibilidad.
+- [ ] No introduce duplicación innecesaria.
+- [ ] Compila y pasa las verificaciones de calidad y pruebas aplicables.
+- [ ] Cumple el objetivo de cobertura establecido por la cátedra (70 % en lógica nueva).
+- [ ] Fue probada en el entorno de otro integrante según corresponda.
+- [ ] La documentación y el changelog están actualizados cuando corresponde.
+- [ ] Fue revisada e integrada conforme a las reglas del proyecto.
+
+## 14. Comunicación y coordinación
+
+Comunicar los bloqueos al equipo, registrar tareas y errores en el medio de seguimiento acordado y avisar antes de modificar contratos de API, componentes compartidos, dependencias o configuraciones transversales.
+
+Mantener actualizado el acuerdo de trabajo en `docs/onboarding/TEAM_CHARTER.md` si se encuentra disponible.
 
 ---
 
-## 6. Variables de Entorno
-
-**NUNCA commitear el archivo `.env`**. Está en `.gitignore`.
-
-Cuando agregues una variable nueva:
-1. Agregala a `.env.example` con un valor de ejemplo (no real)
-2. Documentala en el comentario del `.env.example`
-3. Mencionala en la descripción del PR
-
-```bash
-# .env.example
-DATABASE_URL=postgresql://user:password@localhost:5432/postgrado_dev
-JWT_SECRET=cambiar-en-produccion-por-secreto-seguro-32chars-min
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-STORAGE_PATH=/var/postgrado-storage  # Ruta donde se almacenan los PDFs
-```
-
----
-
-## 7. Comandos Útiles
-
-```bash
-# Levantar ambiente completo
-docker-compose up -d
-
-# Ver logs del backend en tiempo real
-docker-compose logs -f backend
-
-# Correr tests
-npm test                  # o: pytest
-npm run test:coverage     # con reporte de cobertura
-
-# Linting
-npm run lint              # o: flake8 src/
-npm run lint:fix          # corrige automáticamente
-
-# Migraciones de base de datos
-npm run db:migrate        # aplica migraciones pendientes
-npm run db:generate       # genera nueva migración desde cambio en schema
-
-# Acceder a la base de datos
-docker exec -it postgrado-db psql -U postgrado_user -d postgrado_dev
-```
-
----
-
-*¿Dudas sobre el proceso? → Canal `#postgrado-general` en Github Discussion o Issues en GitHub.*
+*Proyecto académico — Desarrollo de Software — UTN FRLP — 2026.*
