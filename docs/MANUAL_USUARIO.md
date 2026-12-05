@@ -1,18 +1,99 @@
-# Manual de Usuario — Gestión Documental
+# Manual de usuario del Sistema de Posgrado
+UTN Facultad Regional La Plata
 
-## 1. Objetivo
+Este manual guía a aspirantes, estudiantes, docentes y personal de Coordinación en el uso del sistema. Los capítulos con la indicación **Completar por** incluyen campos entre corchetes para reemplazar con los pasos y mensajes de la aplicación.
+
+## Índice
+
+1. [Instalación y acceso](#1-instalación-y-acceso)
+2. [Cohortes e inscripciones](#2-cohortes-e-inscripciones)
+3. [Inscripción, beca y matriculación](#3-inscripción-beca-y-matriculación)
+4. [Gestión documental y estadísticas](#4-gestión-documental-y-estadísticas)
+5. [Seminarios y planilla de asistencia](#5-seminarios-y-planilla-de-asistencia)
+6. [Gestión docente y notificaciones](#6-gestión-docente-y-notificaciones)
+7. [Seguimiento de graduación](#7-seguimiento-de-graduación)
+
+## 1. Instalación y acceso
+
+**Completar por Anna Luz Serena.**
+
+| Parte del recorrido | Texto para completar |
+|---|---|
+| Preparar el entorno | [Indicar qué instalar, cómo iniciar el sistema y en qué dirección se abre. Tomar como base la guía de instalación local.] |
+| Iniciar sesión | [Indicar cómo abrir el formulario, qué datos ingresar y qué pantalla aparece al entrar.] |
+| Acceso por roles | [Indicar qué opciones del menú corresponden a Coordinación, Administración, Docente, Estudiante y CPR.] |
+| Períodos de inscripción | [Mostrar dónde configurar las fechas y cómo reconocer un período vigente.] |
+| Cerrar sesión | [Indicar en qué parte de la pantalla está la opción.] |
+
+[Guía de instalación local](../onboarding/SETUP_LOCAL.md) · [Implementación de períodos](https://github.com/annaluzserena/postgrados_frlp/commit/00d657e)
+
+## 2. Cohortes e inscripciones
+
+**Completar por Aaron Gómez Gago.**
+
+1. Desde [nombre de la pantalla], seleccionar [acción para crear o elegir una cohorte].
+2. Completar [datos requeridos] y habilitar la inscripción mediante [nombre del control]. Indicar cómo comprobar que la cohorte quedó disponible.
+3. Con una cohorte abierta, mostrar qué sucede cuando una persona se inscribe en dos carreras con el mismo DNI. Incluir [resultado de la segunda inscripción] y [mensaje que aparece al exceder el límite], según la versión integrada.
+
+[Implementación de cohortes](https://github.com/annaluzserena/postgrados_frlp/commit/2623069) · [Prueba del DNI](https://github.com/annaluzserena/postgrados_frlp/commit/fb3bdd5)
+
+## 3. Inscripción, beca y matriculación
+
+**Responsable del flujo documentado — Nardulli Ornela**
+
+### Generar el enlace de inscripción
+
+1. Como integrante de Coordinación, abrí **Enlaces de acceso** y elegí **Inscripción**.
+2. Seleccioná una cohorte y un período abierto, y completá los datos del destinatario.
+3. Presioná **Generar enlace** y después **Copiar enlace**. Compartilo con la persona aspirante.
+
+### Completar el formulario y pedir una beca
+
+1. Abrí el enlace de inscripción y completá **Datos Personales**. Si necesitás una beca, marcá **Solicito beca**, elegí el tipo y adjuntá el **Formulario de solicitud de beca (PDF)**.
+2. En **Datos Académicos**, elegí uno o dos tipos de carrera, seleccioná una carrera para cada tipo y completá los datos solicitados.
+3. En **Documentación**, adjuntá los PDF disponibles. Para la revisión se requiere DNI, título de grado, partida de nacimiento, constancia de CUIT/CUIL y formulario de preinscripción firmado. Si pediste una beca, también se requiere su formulario.
+4. En **Confirmar Inscripción**, revisá el resumen. Si necesitás corregir un dato, volvé al paso correspondiente. Si recuperaste un borrador, volvé a adjuntar los documentos y el formulario de beca, si corresponde.
+5. Enviá la solicitud y revisá qué carreras quedaron registradas. Si aparece **Inscripción registrada con pendientes**, leé el aviso y contactá a Coordinación para completar lo que falte.
+
+### Revisar el legajo y activar la matrícula
+
+1. Como integrante de Coordinación, ingresá en **Inscriptos**, buscá el legajo y abrí su detalle. Podés descargar una copia con **Exportar PDF**.
+2. En **Enlaces de acceso**, elegí **Seguimiento** y seleccioná el legajo. Compartí el enlace generado para que la persona aspirante pueda consultar su estado y adjuntar documentos faltantes u observados cuando la pantalla lo habilite.
+3. Con un legajo en **Pendiente** y la documentación obligatoria completa, usá **Enviar a revisión**. Cuando figure **En revisión**, presioná **Aprobar** para que pase a **Completado** y se le asigne un número de legajo.
+4. En **Completado**, usá **Activar matrícula**. Copiá el enlace que aparece y compartilo con el estudiante para que elija su contraseña. Después de iniciar sesión, el estudiante puede consultar **Mi legajo**.
+
+**Para validar antes de publicar el manual.** El alta actual crea el legajo en **Borrador**, y el panel muestra **Enviar solicitud**, pero el backend de esta rama no permite ese cambio desde el panel. Verificar el paso a **Pendiente** y la salida de **Observado** en la versión integrada.
+
+
+## 4. Gestión documental y estadísticas
+
+**Completar por Solange Rodrigo.**
+
+| Parte del recorrido | Texto para completar |
+|---|---|
+| Adjuntar y reemplazar documentos | [Indicar cómo elegir un PDF en inscripción o seguimiento y comprobar que quedó cargado.] |
+| Validaciones de PDF y ClamAV | [Incorporar los requisitos y explicar qué hacer cuando un PDF supera el tamaño, tiene contraseña o no puede verificarse.] |
+| Revisar y descargar | [Indicar desde qué pantalla se abre o descarga el PDF y cómo aprobarlo, observarlo o marcarlo como faltante.] |
+| Consultar desgranamiento | [Mostrar dónde está el gráfico de desgranamiento y cómo interpretar sus datos por cohorte.] |
+
+[Gestión documental ya publicada por Solange](https://github.com/annaluzserena/postgrados_frlp/blob/2cadb17677c09d951bc86ddf1b2bbc0dbcc6255a/docs/MANUAL_USUARIO.md) · [Gráfico de desgranamiento](https://github.com/annaluzserena/postgrados_frlp/commit/a56a552)
+
+
+### Referencia de gestión documental ya publicada
+
+#### 1. Objetivo
 
 El módulo de Gestión Documental permite adjuntar, consultar, descargar y revisar la documentación asociada a un legajo de posgrado.
 
 Los archivos se reciben en formato PDF y pasan por controles de seguridad antes de ser almacenados.
 
-## 2. Carga de documentación
+#### 2. Carga de documentación
 
 Durante el proceso de inscripción, el aspirante accede al apartado **Documentos requeridos** y selecciona los archivos correspondientes a cada requisito.
 
 También puede volver a adjuntar documentación desde la consulta del estado del legajo cuando un documento fue observado o marcado como faltante.
 
-### Requisitos de los archivos
+##### Requisitos de los archivos
 
 - El formato admitido es PDF.
 - El tamaño máximo permitido es de 5 MB por archivo.
@@ -21,11 +102,11 @@ También puede volver a adjuntar documentación desde la consulta del estado del
 
 La interfaz realiza controles iniciales de formato y tamaño. El servidor vuelve a validar el archivo antes de almacenarlo.
 
-## 3. Validaciones de seguridad
+#### 3. Validaciones de seguridad
 
 La carga se procesa en el backend mediante una secuencia de verificaciones. El archivo no se almacena hasta superar los controles.
 
-### 3.1. Identificación del tipo real — Magic bytes
+##### 3.1. Identificación del tipo real — Magic bytes
 
 El backend utiliza la biblioteca `python-magic` para identificar el tipo MIME real del contenido del archivo, leyendo sus primeros 2048 bytes.
 
@@ -33,7 +114,7 @@ El sistema no confía únicamente en la extensión ni en el nombre informado por
 
 El tipo detectado debe ser `application/pdf`. Si el contenido no corresponde a un PDF, la carga se rechaza.
 
-### 3.2. Validación de estructura PDF
+##### 3.2. Validación de estructura PDF
 
 Luego se utiliza `pypdf` para comprobar que el archivo tenga una estructura PDF válida.
 
@@ -45,7 +126,7 @@ Se verifican las siguientes condiciones:
 
 Si el archivo está dañado, no es válido, está cifrado o no contiene páginas, el servidor rechaza la carga.
 
-### 3.3. Análisis antivirus — ClamAV
+##### 3.3. Análisis antivirus — ClamAV
 
 Una vez validada la estructura, el backend envía el contenido del archivo a **ClamAV** para realizar un análisis antivirus.
 
@@ -62,7 +143,7 @@ El resultado del análisis determina el comportamiento:
 
 El sistema adopta un criterio de seguridad: si no puede completar el análisis antivirus, no permite almacenar el documento.
 
-### 3.4. Cálculo del hash SHA-256
+##### 3.4. Cálculo del hash SHA-256
 
 Después de superar las validaciones, el backend calcula el hash SHA-256 del contenido del archivo.
 
@@ -70,7 +151,7 @@ El resultado se registra en el campo `checksum_sha256` de la entidad `Documento`
 
 Este valor permite identificar el contenido del archivo mediante una huella digital.
 
-### 3.5. Almacenamiento privado
+##### 3.5. Almacenamiento privado
 
 Los documentos aprobados por las validaciones se guardan fuera del directorio público del frontend, dentro del volumen privado configurado para el backend.
 
@@ -86,7 +167,7 @@ El nombre original saneado se conserva como metadato para su identificación y d
 
 La ruta interna de almacenamiento no se expone en las respuestas de la API.
 
-## 4. Consulta y descarga de documentos
+#### 4. Consulta y descarga de documentos
 
 Los documentos se consultan desde el legajo correspondiente.
 
@@ -106,7 +187,7 @@ Pueden acceder:
 
 Si el solicitante no tiene autorización, el sistema rechaza la operación.
 
-## 5. Revisión documental
+#### 5. Revisión documental
 
 El coordinador puede revisar los documentos asociados a un legajo y realizar las siguientes acciones:
 
@@ -118,7 +199,7 @@ Las observaciones permiten informar al aspirante qué debe corregir o volver a a
 
 Cuando se carga una nueva versión, el sistema conserva el archivo anterior y su registro histórico. El listado muestra la versión vigente de cada tipo documental.
 
-## 6. Mensajes y errores posibles
+#### 6. Mensajes y errores posibles
 
 | Situación | Respuesta del sistema |
 |---|---|
@@ -132,7 +213,7 @@ Cuando se carga una nueva versión, el sistema conserva el archivo anterior y su
 | ClamAV no disponible | Se bloquea la carga hasta poder verificar el archivo. |
 | Usuario sin permisos | Se rechaza la consulta o descarga. |
 
-## 7. Consideraciones de seguridad
+#### 7. Consideraciones de seguridad
 
 - Los documentos se almacenan en un volumen privado del backend.
 - No se publican rutas directas de acceso a los archivos.
@@ -142,7 +223,7 @@ Cuando se carga una nueva versión, el sistema conserva el archivo anterior y su
 - Se registra el hash SHA-256 y los metadatos del documento.
 - Si falla el registro en la base de datos después de guardar el archivo, el backend intenta eliminar el archivo para evitar dejar documentos sin registro asociado.
 
-## 8. Componentes técnicos involucrados
+#### 8. Componentes técnicos involucrados
 
 | Componente | Responsabilidad |
 |---|---|
@@ -152,7 +233,7 @@ Cuando se carga una nueva versión, el sistema conserva el archivo anterior y su
 | `gestion_documental/infrastructure/orm_models.py` | Modelo y metadatos de documentos. |
 | `gestion_documental/presentation/schemas.py` | Esquemas de respuesta y revisión. |
 
-## 9. Pruebas de validación
+#### 9. Pruebas de validación
 
 El módulo cuenta con pruebas automatizadas para verificar:
 
@@ -165,3 +246,58 @@ El módulo cuenta con pruebas automatizadas para verificar:
 - Control de permisos para consultar y descargar documentos.
 
 Estas pruebas permiten comprobar que las validaciones de seguridad se apliquen antes de permitir el almacenamiento y acceso a los archivos.
+
+## 5. Seminarios y planilla de asistencia
+
+**Responsable del flujo documentado — Nardulli Ornela**
+
+1. Abrí **Seminarios** y usá **Buscar por nombre**. Seleccioná un seminario para abrir su planilla.
+2. Para dar de alta uno nuevo, desde una cuenta de Coordinación o Administración elegí **Crear seminario**. Ingresá nombre, código, horas cátedra y correo de la cuenta docente. Elegí si es optativo u obligatorio e indicá, si corresponde, la fecha límite de notas. Presioná **Guardar seminario** y abrí el enlace de la confirmación.
+3. Desde la planilla, Coordinación o Administración puede elegir **Programar clase**, seleccionar una fecha y pulsar **Guardar fecha**.
+4. Cuando la columna de la clase habilite la acción, indicá si fue dictada. Si se dictó, marcá a quienes estuvieron presentes y comprobá que aparezca **Cambios guardados**. El porcentaje de asistencia se calcula sobre las clases dictadas.
+5. Usá **Descargar Excel** para obtener la planilla.
+
+
+## 6. Gestión docente y notificaciones
+
+**Completar por Facundo Fernandes.**
+
+| Parte del recorrido | Texto para completar |
+|---|---|
+| Consultar el seminario como docente | [Indicar cómo accede el docente a los seminarios que tiene asignados y qué puede consultar o registrar.] |
+| Recordatorio de notas | [Indicar cuándo llega el recordatorio, quién lo recibe y qué acción debe hacer al recibirlo.] |
+| Avisos de inscripción | [Indicar qué cambios de estado generan un correo y quién recibe cada aviso.] |
+| Vencimiento de la reserva | [Explicar cuándo vence una reserva y cómo se entera la persona que debe intervenir.] |
+
+[Carga de asistencia](https://github.com/annaluzserena/postgrados_frlp/commit/c10699c) · [Recordatorio de notas](https://github.com/annaluzserena/postgrados_frlp/commit/b5cccc5) · [Vencimiento de reservas](https://github.com/annaluzserena/postgrados_frlp/commit/cfd6542)
+
+
+## 7. Seguimiento de graduación
+
+**Completar por Belén Martí.**
+
+1. Desde [pantalla y rol habilitado], abrir el legajo y elegir [acción para registrar un trabajo final]. Incluir los datos que se cargan y cómo modificar un trabajo guardado.
+2. En [ubicación del semáforo], explicar qué significa cada color, cuándo se actualiza y cómo comprobar que se conserva al volver a abrir el legajo.
+3. Entrar en [nombre de la pantalla de estudiantes en riesgo], aplicar [filtros disponibles] y explicar qué se puede consultar.
+4. Verificar en la versión integrada si existe una acción para registrar la graduación. Si está habilitada, indicar [rol, pantalla y confirmación del cambio].
+
+[Prueba del flujo de seguimiento](https://github.com/annaluzserena/postgrados_frlp/commit/37d25b4)
+
+## Anexo de cierre para el equipo
+
+| Responsable | Evidencia de cierre |
+|---|---|
+| Nardulli  Ornela | [Pruebas de frontend del flujo de coordinación](#pruebas-de-frontend-del-flujo-de-coordinación). |
+| Anna Luz Serena | **Completar por Anna Luz Serena.** [Enlace a una corrida exitosa con Python, PostgreSQL y pytest y al tag v1.0.] |
+| Facundo Fernandes | **Completar por Facundo Fernandes.** [Enlace a la prueba de integración con base de datos real.] |
+
+### Pruebas de frontend del flujo de coordinación
+
+**Responsable — Ornela Nardulli**
+
+| Caso | Qué verifica la prueba |
+|---|---|
+| Legajo pendiente con beca y sin formulario | Con el resto de los documentos obligatorios aprobados, aparece el aviso de documentación incompleta, el botón queda deshabilitado y el frontend no solicita el cambio de estado. |
+| Activación de matrícula | Al presionar **Activar matrícula** en un legajo completado, el frontend solicita una sola vez el cambio a **Activo** y muestra el enlace de activación devuelto por el servidor. |
+
+Las pruebas están en [Workflow.test.tsx](../frontend/src/dashboard-coordinador/components/Workflow.test.tsx). Para ejecutarlas, abrí una terminal en `frontend`, instalá las dependencias con `npm ci` y ejecutá `npm test`. Las pruebas simulan las respuestas de la API y se ejecutan sin levantar el backend.
