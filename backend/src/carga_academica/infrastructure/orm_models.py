@@ -35,7 +35,7 @@ class InscripcionSeminario(Base):
     __table_args__ = (UniqueConstraint("seminario_id", "legajo_id", name="uq_inscripcion_seminario"),)
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=text("gen_random_uuid()"))
-    seminario_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("seminarios.id"), index=True)
+    seminario_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("seminarios.id"))
     legajo_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("legajos.id"), index=True)
     nota_final: Mapped[Decimal | None] = mapped_column(Numeric(4, 2))  # la carga el docente al cerrar
     created_at: Mapped[datetime] = mapped_column(
@@ -62,6 +62,6 @@ class Asistencia(Base):
     __table_args__ = (UniqueConstraint("clase_id", "legajo_id", name="uq_asistencia_clase_legajo"),)
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=text("gen_random_uuid()"))
-    clase_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clases.id", ondelete="CASCADE"), index=True)
+    clase_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clases.id", ondelete="CASCADE"))
     legajo_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("legajos.id"), index=True)
     presente: Mapped[bool] = mapped_column(server_default=text("false"))
