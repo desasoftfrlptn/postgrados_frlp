@@ -10,7 +10,7 @@ import type { EstadoLegajo, Legajo } from "@/shared/types/types";
 import { useDocumentos } from "../hooks/useDocumentos";
 import { Button } from "@/shared/components/Button";
 import { Check, ArrowLeft, Copy, Lock } from "lucide-react";
-import { useFaltanDocs } from "./SeccionDocumentos";
+import { useFaltanDocs } from "../services/documentosRequeridos";
 import { useActualizarEstado } from "@/shared/hooks/useEstado";
 
 interface WorkflowProps {
