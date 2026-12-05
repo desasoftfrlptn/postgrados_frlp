@@ -62,6 +62,8 @@
 ---
 
 ## Documentación: Por Dónde Empezar
+Para usar el sistema, consultá el [manual de usuario](docs/MANUAL_USUARIO.md).
+
 Lee en este orden antes de escribir código:
 
 0. **Lee este docmento README completamente. **
