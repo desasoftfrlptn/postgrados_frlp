@@ -67,19 +67,21 @@ Este manual guía a aspirantes, estudiantes, docentes y personal de Coordinació
 
 ## 4. Gestión documental y estadísticas
 
-**Completar por Solange Rodrigo.**
+**Completada por Solange Rodrigo.**
 
-| Parte del recorrido | Texto para completar |
+| Parte del recorrido | Descripción del procedimiento |
 |---|---|
-| Adjuntar y reemplazar documentos | [Indicar cómo elegir un PDF en inscripción o seguimiento y comprobar que quedó cargado.] |
-| Validaciones de PDF y ClamAV | [Incorporar los requisitos y explicar qué hacer cuando un PDF supera el tamaño, tiene contraseña o no puede verificarse.] |
-| Revisar y descargar | [Indicar desde qué pantalla se abre o descarga el PDF y cómo aprobarlo, observarlo o marcarlo como faltante.] |
-| Consultar desgranamiento | [Mostrar dónde está el gráfico de desgranamiento y cómo interpretar sus datos por cohorte.] |
+| Adjuntar y reemplazar documentos | Desde el formulario de inscripción o la pantalla de seguimiento del legajo, localizar el apartado de documentación y seleccionar el documento correspondiente. Presionar la opción para adjuntar el archivo y elegir un PDF desde el dispositivo. Una vez finalizada la carga, comprobar que el documento aparece asociado al legajo. Para reemplazarlo, seleccionar un nuevo archivo y realizar nuevamente la carga. |
+| Validaciones de PDF y ClamAV | El sistema admite archivos PDF de hasta 5 MB. Al adjuntar un documento, verifica que el formato real corresponda a un PDF, que el archivo pueda abrirse correctamente, que no esté protegido con contraseña y que contenga al menos una página. Además, se realiza un análisis de seguridad mediante ClamAV para detectar posibles amenazas. Si el archivo supera el tamaño permitido, se debe comprimir o generar una versión más liviana. Si tiene contraseña, se debe guardar una copia sin protección. Si el archivo está dañado o no puede verificarse, se debe generar nuevamente. Si el antivirus no está disponible, el sistema bloquea la carga hasta poder realizar el análisis. |
+| Revisar y descargar | Desde el legajo del aspirante, ingresar al apartado de documentación para consultar los archivos adjuntos. Seleccionar el documento para revisarlo y utilizar la opción de descarga cuando sea necesario. Después de verificar su contenido, actualizar su estado según corresponda: Pendiente de revisión, Aprobado, Observado o Faltante. Si se observa un documento, indicar qué debe corregirse para que pueda ser reemplazado. |
+| Consultar desgranamiento | Ingresar al apartado de estadísticas y localizar el gráfico de desgranamiento. Consultar los datos correspondientes a cada cohorte para observar la evolución de los estudiantes durante su trayectoria académica. El gráfico permite identificar diferencias entre la cantidad de estudiantes que comienzan y los que continúan o finalizan el recorrido, facilitando la detección de posibles abandonos y el análisis de la permanencia estudiantil. |
+
+## Los requisitos de carga y seguridad están respaldados por la implementación que realizaste: validación de PDF, límite de 5 MB, comprobación con pypdf y análisis mediante ClamAV.
 
 [Gestión documental ya publicada por Solange](https://github.com/annaluzserena/postgrados_frlp/blob/2cadb17677c09d951bc86ddf1b2bbc0dbcc6255a/docs/MANUAL_USUARIO.md) · [Gráfico de desgranamiento](https://github.com/annaluzserena/postgrados_frlp/commit/a56a552)
 
 
-### Referencia de gestión documental ya publicada
+### Gestión documental
 
 #### 1. Objetivo
 
