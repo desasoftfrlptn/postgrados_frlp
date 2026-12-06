@@ -72,7 +72,7 @@ Este manual guía a aspirantes, estudiantes, docentes y personal de Coordinació
 | Parte del recorrido | Texto para completar |
 |---|---|
 | Adjuntar y reemplazar documentos | Desde el formulario de inscripción o la pantalla de seguimiento del legajo, localizar el apartado de documentación y seleccionar el documento correspondiente. Presionar la opción para adjuntar el archivo y elegir un PDF desde el dispositivo. Una vez finalizada la carga, comprobar que el documento aparece asociado al legajo. Para reemplazarlo, seleccionar un nuevo archivo y realizar nuevamente la carga. |
-| Validaciones de PDF y ClamAV | [Incorporar los requisitos y explicar qué hacer cuando un PDF supera el tamaño, tiene contraseña o no puede verificarse.] |
+| Validaciones de PDF y ClamAV | El sistema admite archivos PDF de hasta 5 MB. Al adjuntar un documento, verifica que el formato real corresponda a un PDF, que el archivo pueda abrirse correctamente, que no esté protegido con contraseña y que contenga al menos una página. Además, se realiza un análisis de seguridad mediante ClamAV para detectar posibles amenazas. Si el archivo supera el tamaño permitido, se debe comprimir o generar una versión más liviana. Si tiene contraseña, se debe guardar una copia sin protección. Si el archivo está dañado o no puede verificarse, se debe generar nuevamente. Si el antivirus no está disponible, el sistema bloquea la carga hasta poder realizar el análisis. |
 | Revisar y descargar | [Indicar desde qué pantalla se abre o descarga el PDF y cómo aprobarlo, observarlo o marcarlo como faltante.] |
 | Consultar desgranamiento | [Mostrar dónde está el gráfico de desgranamiento y cómo interpretar sus datos por cohorte.] |
 
