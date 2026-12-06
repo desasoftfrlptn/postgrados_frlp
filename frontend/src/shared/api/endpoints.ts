@@ -13,6 +13,7 @@ import type {
   TipoCarrera,
   TipoDocumento,
   TrabajoFinal,
+  DesgranamientoCohorte,
 } from "@/shared/types/types";
 import { api, ApiError, download, type TokenPair } from "./client";
 
@@ -330,7 +331,7 @@ export const riesgoApi = {
   listarTodos: async (signal?: AbortSignal): Promise<EstudianteRiesgoApi[]> => {
     const estudiantes = new Map<string, EstudianteRiesgoApi>();
     let page = 1;
-    let pages = 1;
+    let pages;
     do {
       const respuesta = await riesgoApi.listar(page, 100, signal);
       for (const estudiante of respuesta.data) estudiantes.set(estudiante.id, estudiante);
@@ -360,6 +361,8 @@ export const cohortesApi = {
   detalle: (id: string) => api.get<CohorteApi>(`/cohortes/${enc(id)}`, { auth: false }),
   estadisticas: (tipoCarrera?: TipoCarrera) =>
     api.get<EstadisticasCohorte[]>("/estadisticas/cohortes", { params: { tipo_carrera: tipoCarrera } }),
+  desgranamiento: () =>
+    api.get<DesgranamientoCohorte[]>("/estadisticas/desgranamiento"),
 };
 
 export interface AlumnoPlanilla {

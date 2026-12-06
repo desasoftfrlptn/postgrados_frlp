@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FocusEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FocusEvent, type FormEvent } from "react";
 import { Button } from "@/shared/components/Button";
 import type { DatosPersonales, TipoBeca } from "../../shared/types/types.ts";
 import type { DraftPayload } from "@/shared/types/types";
@@ -81,11 +81,15 @@ export function DatosPersonalesForm({
 
   // Si el wizard detecta un error del backend (ej: DNI duplicado) después
   // de confirmar, lo mezclamos con los errores locales para mostrarlo.
-  useEffect(() => {
+  // Se ajusta durante el render (comparando con el valor previo de la prop) en lugar
+  // de usar un effect: evita un render extra y el error set-state-in-effect.
+  const [prevServerErrors, setPrevServerErrors] = useState(serverErrors);
+  if (serverErrors !== prevServerErrors) {
+    setPrevServerErrors(serverErrors);
     if (serverErrors) {
       setErrors((prev) => ({ ...prev, ...serverErrors }));
     }
-  }, [serverErrors]);
+  }
 
   // --- Validación en tiempo real, campo por campo ---
   // Cada función revisa un único campo y devuelve el mensaje de error

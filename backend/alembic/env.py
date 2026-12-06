@@ -12,8 +12,8 @@ import src.carga_academica.infrastructure.orm_models  # noqa: F401
 import src.gestion_documental.infrastructure.orm_models  # noqa: F401
 import src.inscripcion.infrastructure.orm_models  # noqa: F401
 import src.seguimiento_graduacion.infrastructure.orm_models  # noqa: F401
-import src.acceso.models
-import src.shared.auth.orm_models
+import src.acceso.models  # noqa: F401
+import src.shared.auth.orm_models  # noqa: F401
 from src.shared.database.connection import DATABASE_URL, DB_SCHEMA, Base
 
 # this is the Alembic Config object, which provides
@@ -30,27 +30,36 @@ if config.config_file_name is not None:
 
 # add your model's MetaData object here
 # for 'autogenerate' support
-# from mysrc import mymodel
-# target_metadata = mymodel.Base.metadata
 target_metadata = Base.metadata
 
-# other values from the config, defined by the needs of env.py,
-# can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
-# ... etc.
+
+def _solo_compara() -> bool:
+    """True para `alembic check` y `alembic revision` (autogenerate).
+
+    En esos comandos no se ejecutan migraciones, solo se compara el modelo
+    contra la base. Con `postgrados` en el search_path, Postgres omite el
+    schema al reflejar las FK y Alembic las ve distintas a las del modelo
+    (que sí declaran schema). Por eso, para comparar, NO se toca el search_path.
+
+    Se detecta por CLI (config.cmd_opts). Si se invoca `command.check(cfg)`
+    desde código, cmd_opts es None y se aplica el search_path como siempre.
+    """
+    cmd = getattr(config.cmd_opts, "cmd", None)
+    return bool(cmd) and cmd[0].__name__ in {"check", "revision"}
+
+
+def _incluir_nombre(name, type_, parents) -> bool:
+    # Solo comparamos el esquema de la app (y el por defecto); evita que
+    # detecte tablas existentes como nuevas.
+    return type_ != "schema" or name in (DB_SCHEMA, None)
 
 
 def run_migrations_offline() -> None:
-    """Run migrations in 'offline' mode.
+    """Run migrations in 'offline' mode (alembic upgrade --sql).
 
-    This configures the context with just a URL
-    and not an Engine, though an Engine is acceptable
-    here as well.  By skipping the Engine creation
-    we don't even need a DBAPI to be available.
-
-    Calls to context.execute() here emit the given string to the
-    script output.
-
+    Replica las opciones del modo online para que el SQL generado sea
+    consistente: alembic_version en postgrados y search_path con postgrados,
+    porque varias migraciones antiguas usan tablas sin `schema=`.
     """
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
@@ -58,9 +67,14 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        include_schemas=True,
+        include_name=_incluir_nombre,
+        version_table_schema=DB_SCHEMA,
     )
 
     with context.begin_transaction():
+        context.execute(f"CREATE SCHEMA IF NOT EXISTS {DB_SCHEMA}")
+        context.execute(f"SET search_path TO {DB_SCHEMA}, public")
         context.run_migrations()
 
 
@@ -72,14 +86,18 @@ def do_run_migrations(connection: Connection) -> None:
         connection=connection,
         target_metadata=target_metadata,
         include_schemas=True,  # compara también los esquemas que no son public
-        include_name=lambda name, type_, parents: type_ != "schema" or name in (DB_SCHEMA, None), # fix para que no detecte tablas existentes como nuevas
+        include_name=_incluir_nombre,
         version_table_schema=DB_SCHEMA,  # alembic_version también va en postgrados
     )
     with context.begin_transaction():
-        connection.execute(
-            text("SELECT set_config('search_path', quote_ident(:schema) || ', public', true)"),
-            {"schema": DB_SCHEMA},
-        )
+        # Las migraciones antiguas tienen operaciones sin `schema=`: al
+        # ejecutarlas necesitan postgrados en el search_path. Al comparar
+        # (check / autogenerate) no hay que setearlo (ver _solo_compara).
+        if not _solo_compara():
+            connection.execute(
+                text("SELECT set_config('search_path', quote_ident(:schema) || ', public', true)"),
+                {"schema": DB_SCHEMA},
+            )
         context.run_migrations()
 
 
