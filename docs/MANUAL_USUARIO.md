@@ -67,11 +67,11 @@ Este manual guía a aspirantes, estudiantes, docentes y personal de Coordinació
 
 ## 4. Gestión documental y estadísticas
 
-**Completar por Solange Rodrigo.**
+**Completada por Solange Rodrigo.**
 
 | Parte del recorrido | Texto para completar |
 |---|---|
-| Adjuntar y reemplazar documentos | [Indicar cómo elegir un PDF en inscripción o seguimiento y comprobar que quedó cargado.] |
+| Adjuntar y reemplazar documentos | Desde el formulario de inscripción o la pantalla de seguimiento del legajo, localizar el apartado de documentación y seleccionar el documento correspondiente. Presionar la opción para adjuntar el archivo y elegir un PDF desde el dispositivo. Una vez finalizada la carga, comprobar que el documento aparece asociado al legajo. Para reemplazarlo, seleccionar un nuevo archivo y realizar nuevamente la carga. |
 | Validaciones de PDF y ClamAV | [Incorporar los requisitos y explicar qué hacer cuando un PDF supera el tamaño, tiene contraseña o no puede verificarse.] |
 | Revisar y descargar | [Indicar desde qué pantalla se abre o descarga el PDF y cómo aprobarlo, observarlo o marcarlo como faltante.] |
 | Consultar desgranamiento | [Mostrar dónde está el gráfico de desgranamiento y cómo interpretar sus datos por cohorte.] |
