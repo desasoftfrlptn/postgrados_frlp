@@ -68,7 +68,7 @@ function errorResponse(
 
 // Alumnos de un seminario = legajos activos.
 // TODO: filtrar también por la cohorte del seminario cuando Seminario tenga cohorte_id
-function getAlumnosDelSeminario(_seminarioId: string): Legajo[] {
+function getAlumnosDelSeminario(): Legajo[] {
   return legajos.filter((l) => l.estado === "ACTIVO");
 }
 
@@ -477,9 +477,9 @@ http.get("/api/v1/estadisticas/cohortes", async ({ request }) => {
   }),
 
   // GET /api/v1/seminarios/:seminarioId/alumnos
-  http.get("/api/v1/seminarios/:seminarioId/alumnos", async ({ params }) => {
+  http.get("/api/v1/seminarios/:seminarioId/alumnos", async () => {
     await randomDelay();
-    return HttpResponse.json(getAlumnosDelSeminario(params.seminarioId as string));
+    return HttpResponse.json(getAlumnosDelSeminario());
   }),
 
   // GET /api/v1/seminarios/:seminarioId/clases
@@ -502,7 +502,7 @@ http.get("/api/v1/estadisticas/cohortes", async ({ request }) => {
       id: `clase-${Date.now()}`,
       seminarioId,
       fecha: body.fecha,
-      asistencias: getAlumnosDelSeminario(seminarioId).map((l) => ({
+      asistencias: getAlumnosDelSeminario().map((l) => ({
         legajoId: l.id,
         presente: false,
       })),

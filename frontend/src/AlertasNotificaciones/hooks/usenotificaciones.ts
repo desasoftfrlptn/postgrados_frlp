@@ -1,34 +1,56 @@
-// ─────────────────────────────────────────────
-//  useNotificaciones.ts
-//  Hook listo para conectar al backend.
-//  Por ahora devuelve el mock; cuando el backend
-//  esté, solo hay que descomentar el fetch.
-// ─────────────────────────────────────────────
-
 import { useState, useEffect, useCallback } from 'react';
 import type { Notificacion } from '../types/notificacion.types';
 
 interface UseNotificacionesReturn {
   notificaciones: Notificacion[];
   loading: boolean;
-  marcarLeido:  (id: string) => void;
+  marcarLeido: (id: string) => void;
   marcarTodosLeidos: () => void;
-  eliminar:     (id: string) => void;
-  refetch:      () => void;
+  eliminar: (id: string) => void;
+  refetch: () => void;
 }
 
 export function useNotificaciones(
   usuarioId: string,
-  mock?: Notificacion[],  // pasar mock mientras no hay backend
+  mock?: Notificacion[],
 ): UseNotificacionesReturn {
   const [notificaciones, setNotificaciones] = useState<Notificacion[]>(mock ?? []);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!mock);
 
+  // Carga inicial
+  useEffect(() => {
+    if (mock) return;
+
+    let cancelled = false;
+
+    const cargar = async () => {
+      try {
+        // Cuando el backend esté listo:
+        // const res = await fetch(`/api/notificaciones?usuarioId=${usuarioId}`);
+        // const data: Notificacion[] = await res.json();
+        // if (!cancelled) setNotificaciones(data);
+      } catch (err) {
+        console.error('Error cargando notificaciones:', err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    cargar();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [usuarioId, mock]);
+
+  // Actualización manual
   const fetchNotificaciones = useCallback(async () => {
-    if (mock) return; // si hay mock, no hace fetch
+    if (mock) return;
+
     setLoading(true);
+
     try {
-      // ── Descomentar cuando el backend esté listo ──
+      // Cuando el backend esté listo:
       // const res = await fetch(`/api/notificaciones?usuarioId=${usuarioId}`);
       // const data: Notificacion[] = await res.json();
       // setNotificaciones(data);
@@ -37,14 +59,12 @@ export function useNotificaciones(
     } finally {
       setLoading(false);
     }
-  }, [usuarioId, mock]);
-
-  useEffect(() => {
-    fetchNotificaciones();
-  }, [fetchNotificaciones]);
+  }, [mock]);
 
   const marcarLeido = useCallback((id: string) => {
-    setNotificaciones(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    setNotificaciones(prev =>
+      prev.map(n => n.id === id ? { ...n, read: true } : n)
+    );
     // TODO: PATCH /api/notificaciones/:id/leer
   }, []);
 

@@ -307,7 +307,7 @@ export const riesgoApi = {
   listarTodos: async (signal?: AbortSignal): Promise<EstudianteRiesgoApi[]> => {
     const estudiantes = new Map<string, EstudianteRiesgoApi>();
     let page = 1;
-    let pages = 1;
+    let pages;
     do {
       const respuesta = await riesgoApi.listar(page, 100, signal);
       for (const estudiante of respuesta.data) estudiantes.set(estudiante.id, estudiante);

@@ -6,24 +6,8 @@
 // ─────────────────────────────────────────────
 
 import { CheckCircle2, XCircle, AlertCircle } from "lucide-react";
-import type { Documento, TipoDocumento } from "@/shared/types/types";
-
-// ── Documentos obligatorios del sistema ───────
-// Mapeamos TipoDocumento → label legible
-// FORM_BECA y TITULO_POSGRADO son opcionales
-
-const DOCS_OBLIGATORIOS: { tipo: TipoDocumento; label: string }[] = [
-  { tipo: "DNI",              label: "Copia del DNI"                              },
-  { tipo: "TITULO_GRADO",     label: "Copia del título de grado"                  },
-  { tipo: "PARTIDA",          label: "Copia de la partida de nacimiento"           },
-  { tipo: "CUIT_CUIL",        label: "Constancia de CUIT/CUIL"                    },
-  { tipo: "FORM_INSCRIPCION", label: "Formulario de preinscripción firmado"        },
-];
-
-const DOCS_OPCIONALES: { tipo: TipoDocumento; label: string }[] = [
-  { tipo: "FORM_BECA",        label: "Formulario de beca"                         },
-  { tipo: "TITULO_POSGRADO",  label: "Copia del título de posgrado (si aplica)"   },
-];
+import type { Documento } from "@/shared/types/types";
+import { docsObligatorios, docsOpcionales, estaSubido } from "../services/documentosRequeridos";
 
 // ── Props ─────────────────────────────────────
 
@@ -32,40 +16,14 @@ interface SeccionDocumentosProps {
   solicita_beca?: boolean;              // si pide beca, FORM_BECA pasa a obligatorio
 }
 
-// ── Helper ────────────────────────────────────
-
-function estaSubido(tipo: TipoDocumento, documentos: Documento[]): boolean {
-  return documentos.some(d => d.tipo === tipo);
-}
-
-// ── Hook exportable para otros componentes ────
-// Workflow lo usa para saber si puede avanzar
-
-export function useFaltanDocs(
-  documentos: Documento[],
-  solicita_beca = false,
-): boolean {
-  const obligatorios = [...DOCS_OBLIGATORIOS];
-  if (solicita_beca) {
-    obligatorios.push({ tipo: "FORM_BECA", label: "Formulario de beca" });
-  }
-  return obligatorios.some(d => !estaSubido(d.tipo, documentos));
-}
-
 // ── Componente ────────────────────────────────
 
 export function SeccionDocumentos({
   documentos,
   solicita_beca = false,
 }: SeccionDocumentosProps) {
-  // Si pide beca, FORM_BECA se vuelve obligatorio
-  const obligatorios = solicita_beca
-    ? [...DOCS_OBLIGATORIOS, { tipo: "FORM_BECA" as TipoDocumento, label: "Formulario de beca" }]
-    : DOCS_OBLIGATORIOS;
-
-  const opcionales = solicita_beca
-    ? DOCS_OPCIONALES.filter(d => d.tipo !== "FORM_BECA")
-    : DOCS_OPCIONALES;
+  const obligatorios = docsObligatorios(solicita_beca);
+  const opcionales = docsOpcionales(solicita_beca);
 
   const faltanObligatorios = obligatorios.filter(
     d => !estaSubido(d.tipo, documentos),
