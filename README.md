@@ -67,9 +67,8 @@ Lee en este orden antes de escribir código:
 5. 🗓️ [`docs/CRONOGRAMA.md`](docs/CRONOGRAMA.md) — Tu roadmap personal de las próximas 30 semanas
 6. 🚀 [`onboarding/Guia_KickOff.md`](docs/onboarding/GUIA_KICKOFF.md) — Qué entregar en la semana 3
 7. 🔌 [`docs/DATA_MAPPING.md`](docs/DATA_MAPPING.md) — **Mapeo de datos Frontend ↔ Backend (FastAPI)**
-8. ⚡ [`onboarding/GUIA_RAPIDA_CORE.md`](onboarding/GUIA_RAPIDA_CORE.md) — **Cómo levantar y mostrar el Core actual** (backend + frontend, usuarios de prueba, guion de demo)
-9. 📘 [`docs/MANUAL_DE_USUARIO.md`](docs/MANUAL_DE_USUARIO.md) — **Manual de usuario** por rol: aspirante, estudiante, coordinación, dirección, docente y CPR
-10. 🧪 [`docs/ESTRATEGIA_DE_TESTS.md`](docs/ESTRATEGIA_DE_TESTS.md) — **Estrategia de tests**: qué se prueba, cómo correrlo y el CI
+8. 📘 [`docs/MANUAL_DE_USUARIO.md`](docs/MANUAL_DE_USUARIO.md) — **Manual de usuario** por rol: aspirante, estudiante, coordinación, dirección, docente y CPR
+9. 🧪 [`docs/ESTRATEGIA_DE_TESTS.md`](docs/ESTRATEGIA_DE_TESTS.md) — **Estrategia de tests**: qué se prueba, cómo correrlo y el CI
 ---
 
 ## Estructura de Módulos
@@ -89,7 +88,7 @@ Los módulos B, C y D viven en `apps/backend/src/{carga_academica,seguimiento_gr
 
 > **Requisitos previos:** Git · Docker Desktop (no hace falta instalar Node, Python ni Postgres)
 
-> Guía completa (tests, guion de la demo y problemas comunes): [`onboarding/GUIA_RAPIDA_CORE.md`](onboarding/GUIA_RAPIDA_CORE.md)
+> Guía completa (cuentas, recorrido de la demo y problemas comunes): [`docs/MANUAL_DE_USUARIO.md`](docs/MANUAL_DE_USUARIO.md)
 
 ```bash
 # 1. Cloná el repositorio y entrá a la rama del Core

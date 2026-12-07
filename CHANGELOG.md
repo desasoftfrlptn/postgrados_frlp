@@ -15,6 +15,10 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Estrategia de tests documentada en `docs/ESTRATEGIA_DE_TESTS.md`
 - El CI se puede correr a mano desde la pestaña Actions (`workflow_dispatch`) y su estado se ve con un badge en el README
 
+### Documentación
+- Un solo manual de usuario en `docs/MANUAL_DE_USUARIO.md`: queda la versión completa (Core y módulos B, C y D), con tests y solución de problemas
+- Se quita `onboarding/GUIA_RAPIDA_CORE.md`: era una guía de ejemplo y su contenido está en el manual
+
 ### Added
 - Estructura inicial del repositorio
 - Documentación base: SRS, PRD, BFD, Arquitectura, Cronograma
