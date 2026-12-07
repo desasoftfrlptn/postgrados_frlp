@@ -148,8 +148,8 @@ export default function SeguimientoGraduacion() {
                 if (respCoords.ok) {
                     const listaCoords: CoordinadorDisponible[] = await respCoords.json();
                     setCoordinadores(listaCoords);
-                    if (listaCoords.length > 0 && !asignacionUsuarioId) {
-                        setAsignacionUsuarioId(listaCoords[0].id);
+                    if (listaCoords.length > 0) {
+                        setAsignacionUsuarioId((actual) => actual || listaCoords[0].id);
                     }
                 }
                 setError(null);

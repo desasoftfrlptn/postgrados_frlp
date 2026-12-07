@@ -1,6 +1,7 @@
 # 🎓 Sistema de Posgrado
 ### Sistema de Gestión Académica · UTN FRLP · Desarrollo de Software 2026
 
+[![CI Pipeline](https://github.com/JoakoLP/postgrados_frlp/actions/workflows/ci.yml/badge.svg)](https://github.com/JoakoLP/postgrados_frlp/actions/workflows/ci.yml)
 [![Estado](https://img.shields.io/badge/estado-En%20Desarrollo-yellow)](#)
 [![Cobertura objetivo](https://img.shields.io/badge/cobertura-≥70%25-green)](#)
 [![Semana actual](https://img.shields.io/badge/semana-1%20de%2032-blue)](#)
