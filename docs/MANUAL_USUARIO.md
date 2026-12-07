@@ -68,9 +68,28 @@ docker compose exec frontend pnpm test
 docker compose exec frontend pnpm run build
 ```
 
-### Configuración de envío real de correos (SMTP)
+### Configuración de correo: MailHog local vs. envío real (SMTP)
 
-Por defecto en desarrollo/CI el sistema envía correos a **MailHog** (`http://localhost:8025`). Para que los correos lleguen a casillas reales externas (por ejemplo Gmail o correo institucional), edite su archivo local `.env` (excluido de Git) y reinicie `backend`:
+El destino de los correos se controla exclusivamente mediante las variables `SMTP_*` del archivo local `.env` (excluido de Git):
+
+#### Modo A — MailHog local (por defecto en desarrollo y CI, sin envíos externos)
+
+Todos los correos quedan capturados en la bandeja web `http://localhost:8025`:
+
+```dotenv
+SMTP_HOST=mailhog
+SMTP_PORT=1025
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_STARTTLS=false
+SMTP_USE_SSL=false
+EMAIL_FROM=noreply@posgrado.frlp.utn.edu.ar
+FRONTEND_URL=http://localhost:3000
+```
+
+#### Modo B — Envío real a casillas externas (Gmail / SMTP institucional)
+
+Para que los correos lleguen a casillas reales, reemplace las variables `SMTP_*` en `.env`:
 
 ```dotenv
 # Ejemplo con Gmail (requiere verificación en 2 pasos + Contraseña de aplicación)
@@ -86,9 +105,18 @@ FRONTEND_URL=http://localhost:3000
 
 *(Si su proveedor utiliza SSL directo en puerto `465`, configure `SMTP_PORT=465`, `SMTP_STARTTLS=false` y `SMTP_USE_SSL=true`).*
 
+#### Aplicar cambios y verificar qué modo está activo
+
+Cada vez que modifique `.env`, recree el contenedor `backend` con `up -d` (un `restart` simple no relee `.env`):
+
 ```bash
-# Aplicar cambios de .env y verificar envío real
+# 1. Aplicar las nuevas variables de .env en backend
 docker compose up -d backend
+
+# 2. Comprobar qué servidor SMTP tiene activo el backend (sin exponer contraseñas)
+docker compose exec backend python -c "from src.core.config import settings; print(settings.smtp_host, settings.smtp_port, 'STARTTLS=', settings.smtp_starttls, 'SSL=', settings.smtp_use_ssl)"
+
+# 3. Enviar un correo de prueba al destino configurado
 docker compose exec backend python -m scripts.probar_smtp --destinatario destino@ejemplo.com
 
 # Opcional: crear un usuario administrativo con correo real
