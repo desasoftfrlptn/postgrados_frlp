@@ -102,6 +102,26 @@ export interface LegajoPagina {
   pages: number;
 }
 
+/** Respuesta reducida para el CPR; no contiene datos personales adicionales. */
+export interface LegajoCPR {
+  id: string;
+  numero_legajo: string | null;
+  nombre: string;
+  apellido: string;
+  cohorte_id: string;
+  carrera_elegida: string;
+  tipo_carrera: TipoCarrera | null;
+  estado: EstadoLegajo;
+}
+
+export interface LegajoCPRPagina {
+  data: LegajoCPR[];
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
+}
+
 export interface LegajoFiltros {
   estado?: EstadoLegajo;
   cohorte_id?: string;
@@ -210,6 +230,9 @@ const filtrosToParams = (f: LegajoFiltros) => ({
 });
 
 export const legajosApi = {
+  listarParaCPR: (page: number, apellido?: string) =>
+    api.get<LegajoCPRPagina>("/legajos", { params: { page, limit: 10, apellido } }),
+  detalleParaCPR: (id: string) => api.get<LegajoCPR>(`/legajos/${enc(id)}`),
   // Aspirante con enlace INSCRIPCION (cookie). 409 con `field` si hay conflicto (ej. DNI/email duplicado).
   // Hoy el backend solo acepta la cookie de un enlace INSCRIPCION: con `{ auth: true }` (alta hecha
   // por el coordinador) el backend responde 401 hasta que acepte también Bearer.
@@ -262,12 +285,13 @@ export const periodosApi = {
 
 // Solo el CPR carga el trabajo final (el backend responde 403 a otros roles).
 export const trabajoFinalApi = {
-  // null si el legajo todavía no tiene trabajo final (404 o null en el body)
+  // Solo el 404 específico de trabajo no registrado representa ausencia de trabajo.
   obtener: async (legajoId: string): Promise<TrabajoFinal | null> => {
     try {
       return await api.get<TrabajoFinal | null>(`/legajos/${enc(legajoId)}/trabajo-final`);
     } catch (error) {
-      if (error instanceof ApiError && error.isNotFound) return null;
+      if (error instanceof ApiError && error.isNotFound &&
+          error.message === "El legajo no tiene un trabajo final registrado") return null;
       throw error;
     }
   },

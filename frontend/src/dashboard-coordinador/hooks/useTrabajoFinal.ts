@@ -3,8 +3,7 @@ import { ApiError } from "@/shared/api/client";
 import { trabajoFinalApi } from "@/shared/api/endpoints";
 import type { CrearTrabajoFinalRequest } from "@/shared/types/types";
 
-// PENDIENTE (backend): /legajos/:id/trabajo-final todavía no tiene router.
-// Devuelve null (no un error) cuando el legajo aún no tiene trabajo final.
+// Devuelve null solo cuando el legajo existe y aún no tiene trabajo final.
 export function useTrabajoFinal(legajoId: string) {
   return useQuery({
     queryKey: ["trabajo-final", legajoId],

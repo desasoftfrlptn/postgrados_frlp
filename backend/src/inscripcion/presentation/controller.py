@@ -35,6 +35,8 @@ from src.inscripcion.presentation.schemas import (
     CrearLegajoRequest,
     LegajoPagina,
     LegajoResponse,
+    LegajoCPRPagina,
+    LegajoCPRResponse,
 )
 from src.shared.auth.orm_models import Usuario
 from src.shared.auth.dependencies import get_current_user, require_role
@@ -126,7 +128,7 @@ async def exportar(
     )
 
 
-@router.get("", response_model=LegajoPagina)
+@router.get("", response_model=LegajoCPRPagina | LegajoPagina)
 async def listar(
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
@@ -137,26 +139,35 @@ async def listar(
     dni: str | None = None,
     apellido: str | None = Query(None, min_length=3),
     service: LegajoService = Depends(get_legajo_service),
-    _: Usuario = Depends(require_role("coordinador")),
+    usuario: Usuario = Depends(require_role("coordinador", "cpr")),
 ):
+    if usuario.rol == "cpr" and (dni is not None or solicita_beca is not None):
+        raise HTTPException(status_code=403, detail="Filtro no autorizado")
     filtros = {
         "estado": estado, "cohorte_id": cohorte_id,
         "tipo_carrera": tipo_carrera, "solicita_beca": solicita_beca,
         "dni": dni, "apellido": apellido,
     }
-    return await service.listar_legajos(page=page, limit=limit, filtros=filtros)
+    resultado = await service.listar_legajos(page=page, limit=limit, filtros=filtros)
+    if usuario.rol == "cpr":
+        return LegajoCPRPagina.model_validate(resultado)
+    return LegajoPagina.model_validate(resultado)
 
 
-@router.get("/{legajo_id}", response_model=LegajoResponse)
+@router.get("/{legajo_id}", response_model=LegajoCPRResponse | LegajoResponse)
 async def detalle(
     legajo_id: UUID,
     service: LegajoService = Depends(get_legajo_service),
     usuario: Usuario = Depends(get_current_user),
 ):
     try:
-        return await service.obtener_legajo(
-            legajo_id, usuario_email=usuario.email, usuario_rol=usuario.rol, usuario_id=usuario.id
+        legajo = await service.obtener_legajo(
+            legajo_id, usuario_email=usuario.email, usuario_rol=usuario.rol,
+            usuario_id=usuario.id, permitir_cpr=True,
         )
+        if usuario.rol == "cpr":
+            return LegajoCPRResponse.model_validate(legajo)
+        return LegajoResponse.model_validate(legajo)
     except (LegajoNoEncontrado, AccesoDenegado) as error:
         raise _http_error(error) from error
 

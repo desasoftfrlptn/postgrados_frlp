@@ -7,6 +7,8 @@ import { useCohortes } from "../hooks/useCohortes";
 import { Spinner } from "@/shared/components/Spinner";
 import { BadgeEstado } from "./BadgeEstado";
 import { Button } from "@/shared/components/Button";
+import { useAuth } from "@/shared/auth/authContext";
+import { ListaLegajosCPR } from "./VistaLegajoCPR";
 
 const limit = 10;
 
@@ -20,7 +22,7 @@ function useDebounced<T>(value: T, ms: number): T {
   return debounced;
 }
 
-function ListaInscriptos() {
+function ListaInscriptosCoordinador() {
   const [estado, setEstado] = useState<EstadoLegajo | undefined>(undefined);
   const [solo_con_beca, setBeca] = useState<boolean | undefined>(undefined);
   const [dni, setDni] = useState<string>("");
@@ -322,4 +324,7 @@ function ListaInscriptos() {
   );
 }
 
-export default ListaInscriptos;
+export default function ListaInscriptos() {
+  const { user } = useAuth();
+  return user?.rol === "cpr" ? <ListaLegajosCPR /> : <ListaInscriptosCoordinador />;
+}
