@@ -3,6 +3,7 @@ import smtplib
 from datetime import datetime, timezone
 from email.message import EmailMessage
 from html import escape
+from urllib.parse import quote
 
 from src.core.config import settings
 from src.shared.correo.cliente_smtp import enviar_mensaje_correo
@@ -71,10 +72,15 @@ def enviar_confirmacion_inscripcion(
     fecha_expiracion = token_expira_en.astimezone(timezone.utc).strftime(
         "%d/%m/%Y %H:%M UTC"
     )
+    enlace_seguimiento = (
+        f"{settings.frontend_url}/seguimiento"
+        f"?email={quote(destinatario, safe='')}&codigo={quote(token_propietario, safe='')}"
+    )
     texto = (
         f"Hola {nombre},\n\n"
         "Recibimos tu inscripción. Su estado inicial es Pendiente.\n"
-        f"Tu código de seguimiento es: {codigo}\n\n"
+        f"Tu código de seguimiento es: {codigo}\n"
+        f"Podés consultar tu legajo directamente en: {enlace_seguimiento}\n\n"
         "Para consultar tu legajo y cargar o descargar documentos, usá este "
         "token como Bearer en el encabezado Authorization:\n"
         f"{token_propietario}\n"
@@ -89,6 +95,10 @@ def enviar_confirmacion_inscripcion(
             "<p>Recibimos tu inscripción. Su estado inicial es "
             "<strong>Pendiente</strong>.</p>"
             f"<p>Tu código de seguimiento es: <strong>{escape(codigo)}</strong></p>"
+            f'<p><a href="{escape(enlace_seguimiento)}" '
+            'style="display:inline-block;padding:10px 18px;background:#2a3441;color:#fff;'
+            'text-decoration:none;border-radius:6px;font-weight:bold">'
+            "Consultar estado de mi legajo</a></p>"
             "<p>Para consultar tu legajo y cargar o descargar documentos, "
             "usá este token como Bearer en el encabezado Authorization:</p>"
             f"<p><code>{escape(token_propietario)}</code></p>"
@@ -106,9 +116,14 @@ def enviar_email_observacion(
     token_correccion: str,
 ) -> None:
     endpoint = f"/api/v1/legajos/{legajo_id}/correccion"
+    enlace_seguimiento = (
+        f"{settings.frontend_url}/seguimiento?email={quote(destinatario, safe='')}"
+    )
     texto = (
         f"Hola {nombre},\n\n"
         f"Tu legajo fue observado: {comentario}\n\n"
+        f"Podés ingresar al portal de seguimiento ({enlace_seguimiento}) para actualizar "
+        f"tu documentación y confirmar la corrección con el código: {token_correccion}\n\n"
         "Después de corregirlo, enviá una solicitud POST al endpoint "
         f"{endpoint} con el token de un solo uso "
         f"{token_correccion}.\n"
@@ -121,6 +136,10 @@ def enviar_email_observacion(
         (
             f"<p>Hola {escape(nombre)},</p>"
             f"<p>Tu legajo fue observado: <strong>{escape(comentario)}</strong></p>"
+            f'<p><a href="{escape(enlace_seguimiento)}" '
+            'style="display:inline-block;padding:10px 18px;background:#2a3441;color:#fff;'
+            'text-decoration:none;border-radius:6px;font-weight:bold">'
+            "Ir al portal de seguimiento</a></p>"
             "<p>Después de corregirlo, enviá una solicitud POST al endpoint "
             f"<code>{escape(endpoint)}</code> con el token de un solo uso:</p>"
             f"<p><code>{escape(token_correccion)}</code></p>"
