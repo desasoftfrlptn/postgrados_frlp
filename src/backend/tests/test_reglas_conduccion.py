@@ -58,6 +58,26 @@ def test_normaliza_tipo_carrera():
     ) == "ESPECIALIZACION"
 
 
+@pytest.mark.parametrize("estado", ["PENDIENTE", "OBSERVADO", "COMPLETADO", "BAJA", "GRADUADO"])
+def test_graduacion_rechaza_estados_no_academicos_o_ya_graduados(estado):
+    with pytest.raises(ReglaNegocioError):
+        validar_cambio_estado(**argumentos_cambio(estado_actual=estado,
+            accion=AccionLegajo.GRADUAR, comentario="Resolución 12/2026"))
+
+
+@pytest.mark.parametrize("comentario", [None, "", "   "])
+def test_graduacion_exige_motivo(comentario):
+    with pytest.raises(ReglaNegocioError, match="graduación"):
+        validar_cambio_estado(**argumentos_cambio(estado_actual="ACTIVO",
+            accion=AccionLegajo.GRADUAR, comentario=comentario))
+
+
+def test_graduacion_no_es_automatica():
+    from src.inscripcion.aplicacion.workflow_legajo import validar_transicion_legajo
+    assert not validar_transicion_legajo("ACTIVO", "GRADUADO", "sistema")
+    assert validar_transicion_legajo("ACTIVO", "GRADUADO", "coordinador")
+
+
 @pytest.mark.parametrize(
     "estado,accion,nuevo",
     [

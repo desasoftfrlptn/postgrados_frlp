@@ -351,3 +351,24 @@ async def test_calificacion_y_recalculo_estado_br003_en_db(db_real):
         assert recalculado[0].estado == "DESAPROBADO"
     finally:
         await limpiar_escenario(db_real, datos)
+
+
+async def test_dos_envios_simultaneos_de_asistencia_cuentan_una_clase(base_cierre):
+    import asyncio
+    from sqlalchemy import func
+
+    _, sesiones = base_cierre
+    async with sesiones() as db:
+        escenario = await crear_escenario_seminario(db)
+        ids = escenario["ids"]
+        await inscribir_alumno_seminario(ids["seminario"], ids["legajo"], None, ids["docente"], db)
+    async def enviar():
+        async with sesiones() as db:
+            await registrar_asistencia_clase(ids["seminario"], date.today(),
+                [ids["legajo"]], ids["docente"], db)
+    await asyncio.gather(enviar(), enviar())
+    async with sesiones() as db:
+        inscripcion = await db.scalar(select(InscripcionSeminarioORM))
+        assert inscripcion.total_clases == 1
+        assert inscripcion.asistencias == 1
+        assert await db.scalar(select(func.count()).select_from(AsistenciaClaseORM)) == 1

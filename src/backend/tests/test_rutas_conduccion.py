@@ -68,11 +68,11 @@ def test_consultas_rechazan_anonimo(
     assert respuesta.status_code in (401, 403)
 
 
-@pytest.mark.parametrize(
-    "rol",
-    ["ADMIN", "DOCENTE", "CPR", "ASPIRANTE"],
-)
+@pytest.mark.parametrize("accion,estado", [("REVISAR", "PENDIENTE"), ("GRADUAR", "ACTIVO")])
+@pytest.mark.parametrize("rol", ["ADMIN", "DOCENTE", "CPR", "ASPIRANTE", "ALUMNO"])
 def test_acciones_rechazan_rol_no_autorizado(
+    accion,
+    estado,
     rol,
     app_conduccion,
     cliente_conduccion,
@@ -83,8 +83,8 @@ def test_acciones_rechazan_rol_no_autorizado(
     respuesta = cliente_conduccion.post(
         f"/api/v1/conduccion/legajos/{uuid4()}/acciones",
         json={
-            "accion": "REVISAR",
-            "estado_esperado": "PENDIENTE",
+            "accion": accion,
+            "estado_esperado": estado,
         },
     )
 

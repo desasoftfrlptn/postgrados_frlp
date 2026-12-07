@@ -82,3 +82,30 @@ def cliente(db):
         yield client
 
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def base_cierre():
+    from sqlalchemy import text
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+    from src.compartido.conexion import Base
+
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Definí TEST_DATABASE_URL para ejecutar los flujos con PostgreSQL.")
+    schema = "cierre_" + uuid4().hex
+    admin = create_async_engine(url, poolclass=NullPool)
+    async with admin.begin() as conn:
+        await conn.execute(text(f'CREATE SCHEMA "{schema}"'))
+    engine = create_async_engine(url, poolclass=NullPool,
+        connect_args={"server_settings": {"search_path": schema}})
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        yield engine, async_sessionmaker(engine, expire_on_commit=False)
+    finally:
+        await engine.dispose()
+        async with admin.begin() as conn:
+            await conn.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+        await admin.dispose()
