@@ -314,6 +314,31 @@ it("permite reintentar una consulta fallida", async () => {
 });
 
 
+it("exige motivo y confirmación para registrar la graduación", async () => {
+  gestionActual.estado = "ACTIVO";
+  vi.mocked(api.post).mockImplementationOnce(async <T,>() => {
+    gestionActual.estado = "GRADUADO";
+    return { ...gestionActual } as T;
+  });
+  render(<GestionInscripcion legajoId="legajo-1" />);
+  const boton = await screen.findByRole("button", { name: "Registrar graduación" });
+  fireEvent.click(boton);
+  expect(api.post).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent("Indicá el motivo");
+  fireEvent.change(screen.getByRole("textbox", { name: "Motivo o referencia de la decisión académica" }),
+    { target: { value: "Resolución 12/2026" } });
+  fireEvent.click(boton);
+  expect(api.post).not.toHaveBeenCalled();
+  await confirmarModal();
+  await waitFor(() => expect(api.post).toHaveBeenCalledWith(
+    "/conduccion/legajos/legajo-1/acciones",
+    { accion: "GRADUAR", estado_esperado: "ACTIVO", comentario: "Resolución 12/2026", documentacion_a_corregir: [] },
+    "token-prueba",
+  ));
+  expect(await screen.findByText("Graduado")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Registrar graduación" })).not.toBeInTheDocument();
+});
+
 it("envía una observación con comentario", async () => {
   gestionActual.estado = "EN_REVISION";
 
