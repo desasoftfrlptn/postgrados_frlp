@@ -511,7 +511,7 @@ Los demás cambios de estado no envían correo. Si el servidor de correo falla, 
 | Responsable | Evidencia de cierre |
 |---|---|
 | Nardulli  Ornela | [Pruebas de frontend del flujo de coordinación](#pruebas-de-frontend-del-flujo-de-coordinación). |
-| Anna Luz Serena | **Completar por Anna Luz Serena.** [Agregar enlace a la ejecución exitosa de CI con backend, PostgreSQL y pytest; indicar el resultado de las pruebas y agregar el enlace al tag/release final (`v1.0` o el nombre efectivamente publicado). Si corresponde, incluir también evidencia de que `docker compose up` inicia correctamente los servicios.] |
+| Anna Luz Serena | [Tag v1.0.0](https://github.com/annaluzserena/postgrados_frlp/releases/tag/v1.0.0) [Ejecución exitosa del CI](https://github.com/annaluzserena/postgrados_frlp/actions/runs/47941436810) |
 | Facundo Fernandes | [Pruebas de integración con PostgreSQL real](../backend/tests/integration/test_carga_academica_db.py): 5 casos de asistencia y planilla (flujo completo, upsert, reglas de clases, IDOR y permisos BR-007). Corren en el CI con `TEST_DATABASE_URL`. Ejecución local con base real: 375 passed. | 
 
 ### Pruebas de frontend del flujo de coordinación
