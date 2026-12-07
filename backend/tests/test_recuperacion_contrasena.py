@@ -199,6 +199,58 @@ def test_recuperacion_no_enumera_cuentas_inexistentes_ni_inactivas(
     assert len(correos) == 1
 
 
+def test_recuperacion_rechaza_el_exceso_por_ip(
+    cliente_recuperacion: tuple[TestClient, Session, User, User],
+) -> None:
+    client, _, usuario, _ = cliente_recuperacion
+    respuestas = [
+        client.post(
+            "/api/v1/auth/recuperar-contrasena",
+            json={"email": usuario.email},
+        )
+        for _ in range(5)
+    ]
+
+    assert all(respuesta.status_code == 200 for respuesta in respuestas)
+    limitada = client.post(
+        "/api/v1/auth/recuperar-contrasena",
+        json={"email": usuario.email},
+    )
+    assert limitada.status_code == 429
+    assert limitada.json()["detail"].startswith("Se alcanzó el límite")
+    assert 1 <= int(limitada.headers["Retry-After"]) <= 3600
+
+
+def test_restablecimiento_rechaza_el_exceso_por_ip(
+    cliente_recuperacion: tuple[TestClient, Session, User, User],
+) -> None:
+    client, _, usuario, _ = cliente_recuperacion
+    respuestas = [
+        client.post(
+            "/api/v1/auth/restablecer-contrasena",
+            json={
+                "email": usuario.email,
+                "codigo": "CODI-GOIN",
+                "nueva_contrasena": "Valida1234!",
+            },
+        )
+        for _ in range(5)
+    ]
+
+    assert all(respuesta.status_code == 400 for respuesta in respuestas)
+    limitada = client.post(
+        "/api/v1/auth/restablecer-contrasena",
+        json={
+            "email": usuario.email,
+            "codigo": "CODI-GOIN",
+            "nueva_contrasena": "Valida1234!",
+        },
+    )
+    assert limitada.status_code == 429
+    assert limitada.json()["detail"].startswith("Se alcanzó el límite")
+    assert 1 <= int(limitada.headers["Retry-After"]) <= 3600
+
+
 def test_rechaza_codigo_vencido_reemplazado_o_contrasena_debil(
     cliente_recuperacion: tuple[TestClient, Session, User, User],
     monkeypatch: pytest.MonkeyPatch,

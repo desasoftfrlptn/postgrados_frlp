@@ -101,6 +101,30 @@ def test_login_rejects_unknown_user_and_wrong_password_with_same_response(
     assert known_user.json() == unknown_user.json()
 
 
+def test_login_rechaza_el_exceso_por_ip_sin_afectar_intentos_validos(
+    auth_client: tuple[TestClient, Session, User],
+) -> None:
+    client, _, coordinator = auth_client
+    respuestas = [
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": coordinator.email, "password": "incorrecta"},
+        )
+        for _ in range(10)
+    ]
+
+    assert all(respuesta.status_code == 401 for respuesta in respuestas)
+    limitada = client.post(
+        "/api/v1/auth/login",
+        json={"email": coordinator.email, "password": "Coordinator123!"},
+    )
+    assert limitada.status_code == 429
+    assert limitada.json() == {
+        "detail": "Se alcanzó el límite de solicitudes. Intentá nuevamente más tarde."
+    }
+    assert 1 <= int(limitada.headers["Retry-After"]) <= 60
+
+
 def test_refresh_rotates_tokens_and_logout_revokes_the_refresh_session(
     auth_client: tuple[TestClient, Session, User],
 ) -> None:

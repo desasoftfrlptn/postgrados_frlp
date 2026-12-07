@@ -28,6 +28,12 @@ class Settings(BaseSettings):
     smtp_use_ssl: bool = False
     smtp_timeout: int = 10
     email_from: str = "noreply@posgrado.frlp.utn.edu.ar"
+    limite_login: int = 10
+    ventana_login_segundos: int = 60
+    limite_recuperacion_contrasena: int = 5
+    ventana_recuperacion_contrasena_segundos: int = 3600
+    limite_restablecimiento_contrasena: int = 5
+    ventana_restablecimiento_contrasena_segundos: int = 3600
 
     @model_validator(mode="after")
     def validar_secreto_jwt(self) -> "Settings":

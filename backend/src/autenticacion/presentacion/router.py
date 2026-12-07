@@ -27,12 +27,33 @@ from src.autenticacion.presentacion.esquemas import (
     SolicitarRecuperacionRequest,
     UserResponse,
 )
+from src.core.config import settings
 from src.db.session import get_db
+from src.shared.limite_solicitudes.servicio import dependencia_limite_solicitudes
 
 router = APIRouter(prefix="/api/v1/auth", tags=["autenticacion"])
+_limite_login = dependencia_limite_solicitudes(
+    limite=settings.limite_login,
+    segundos_ventana=settings.ventana_login_segundos,
+    alcance="auth_login",
+)
+_limite_recuperacion_contrasena = dependencia_limite_solicitudes(
+    limite=settings.limite_recuperacion_contrasena,
+    segundos_ventana=settings.ventana_recuperacion_contrasena_segundos,
+    alcance="auth_recuperacion_contrasena",
+)
+_limite_restablecimiento_contrasena = dependencia_limite_solicitudes(
+    limite=settings.limite_restablecimiento_contrasena,
+    segundos_ventana=settings.ventana_restablecimiento_contrasena_segundos,
+    alcance="auth_restablecimiento_contrasena",
+)
 
 
-@router.post("/login", response_model=LoginResponse)
+@router.post(
+    "/login",
+    response_model=LoginResponse,
+    dependencies=[Depends(_limite_login)],
+)
 def login(
     credentials: LoginRequest,
     session: Session = Depends(get_db),
@@ -89,7 +110,11 @@ def current_user(user: User = Depends(get_current_user)) -> UserResponse:
     return UserResponse(id=user.id, email=user.email, role=user.role)
 
 
-@router.post("/recuperar-contrasena", response_model=MensajeAuthResponse)
+@router.post(
+    "/recuperar-contrasena",
+    response_model=MensajeAuthResponse,
+    dependencies=[Depends(_limite_recuperacion_contrasena)],
+)
 def recuperar_contrasena(
     datos: SolicitarRecuperacionRequest,
     session: Session = Depends(get_db),
@@ -107,7 +132,11 @@ def recuperar_contrasena(
     )
 
 
-@router.post("/restablecer-contrasena", response_model=MensajeAuthResponse)
+@router.post(
+    "/restablecer-contrasena",
+    response_model=MensajeAuthResponse,
+    dependencies=[Depends(_limite_restablecimiento_contrasena)],
+)
 def confirmar_restablecimiento_contrasena(
     datos: RestablecerContrasenaRequest,
     session: Session = Depends(get_db),
