@@ -34,13 +34,27 @@ class LegajoService:
             raise InscripcionCerrada("La inscripción para esta cohorte no está abierta")
 
         dni = datos["dni"].strip()
-        if await self._repository.existe_dni_en_cohorte(datos["cohorte_id"], dni):
+        carrera = str(datos["carrera_elegida"]).strip()
+        #if await self._repository.existe_dni_en_cohorte(datos["cohorte_id"], dni):
+        #    raise ConflictoLegajo(
+        #        "Ya existe una inscripcion con este DNI para la cohorte actual", "dni"
+        #        # "El DNI ingresado ya existe dos veces en la cohorte actual", "dni"
+        #    )
+        if await self._repository.existe_inscripcion_en_cohorte_y_carrera(datos["cohorte_id"], dni, carrera):
             raise ConflictoLegajo(
-                "El DNI ingresado ya existe dos veces en la cohorte actual", "dni"
+                "Ya existe una inscripción con este DNI para esta carrera en la cohorte actual",
+                "carrera_elegida",
+            )
+        
+        if await self._repository.contar_inscripciones_en_cohorte(datos["cohorte_id"], dni) >= 2:
+            raise ConflictoLegajo(
+                "El DNI ya alcanzó el límite máximo de 2 carreras en esta cohorte",
+                "carrera_elegida",
             )
 
         datos = dict(datos)
         datos["dni"] = dni
+        datos["carrera_elegida"] = carrera
         datos["email"] = str(datos["email"]).lower()
         if datos.get("email_alternativo"):
             datos["email_alternativo"] = str(datos["email_alternativo"]).lower()
@@ -66,13 +80,17 @@ class LegajoService:
         }
 
     async def obtener_legajo(self, legajo_id: UUID, *, usuario_email: str,
-                             usuario_rol: str, usuario_id=None, enlace_legajo_id=None):
+                             usuario_rol: str, usuario_id=None, enlace_legajo_id=None,
+                             permitir_cpr=False):
         legajo = await self._repository.obtener_por_id(legajo_id)
         if legajo is None:
             raise LegajoNoEncontrado("Legajo no encontrado")
         es_dueno = (usuario_id is not None and legajo.usuario_id == usuario_id)
         es_enlace = (enlace_legajo_id is not None and legajo.id == enlace_legajo_id)
-        if usuario_rol.upper() != "COORDINADOR" and not es_dueno and not es_enlace:
+        es_personal_autorizado = usuario_rol.upper() == "COORDINADOR" or (
+            permitir_cpr and usuario_rol.upper() == "CPR"
+        )
+        if not es_personal_autorizado and not es_dueno and not es_enlace:
             raise AccesoDenegado("No tiene permisos para consultar este legajo")
         return legajo
 

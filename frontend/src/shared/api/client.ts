@@ -225,7 +225,7 @@ async function execute<T>(
   token: string | null,
   kind: ResponseKind,
 ): Promise<Parsed<T>> {
-  const { body, auth: _auth, params, retryOnUnauthorized: _retry, headers, ...rest } = options;
+  const { body, params, headers, ...rest } = options;
 
   const finalHeaders = new Headers(headers);
   if (!finalHeaders.has("Accept")) {

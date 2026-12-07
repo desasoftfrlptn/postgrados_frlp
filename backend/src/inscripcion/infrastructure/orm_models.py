@@ -58,7 +58,7 @@ class Legajo(Base):
         CheckConstraint(f"tipo_beca IN ({valores_sql(TIPOS_BECA)})", name="tipo_beca_valido"),
         CheckConstraint(f"semaforo IN ({valores_sql(SEMAFOROS)})", name="semaforo_valido"),
         Index("idx_legajos_cohorte_est", "cohorte_id", "estado"),
-        Index("idx_legajos_semaforo_rojo", "semaforo", postgresql_where=text("semaforo = 'ROJO'")),
+        Index("idx_legajos_semaforo_rojo", "cohorte_id", postgresql_where=text("semaforo = 'ROJO'")),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=text("gen_random_uuid()"))

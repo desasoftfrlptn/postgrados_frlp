@@ -15,6 +15,9 @@ interface DatosDocumentosFormProps {
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
+// File con el SHA-256 calculado en el cliente (el backend lo usa como checksum_sha256)
+type ArchivoConChecksum = File & { checksum?: string };
+
 function EstadoBadge({
   archivo,
   opcional,
@@ -87,7 +90,7 @@ function DocumentoRow({
 
     const extension = file.name.split(".").pop() || "pdf";
     const uuidName = `${crypto.randomUUID()}.${extension}`;
-    const renamedFile = new File([file], uuidName, { type: file.type });
+    const renamedFile: ArchivoConChecksum = new File([file], uuidName, { type: file.type });
 
     try {
       const buffer = await file.arrayBuffer();
@@ -95,7 +98,7 @@ function DocumentoRow({
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       const checksum = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 
-      (renamedFile as any).checksum = checksum;
+      renamedFile.checksum = checksum;
 
       console.log(`Archivo: ${uuidName} | SHA-256: ${checksum}`);
     } catch (err) {

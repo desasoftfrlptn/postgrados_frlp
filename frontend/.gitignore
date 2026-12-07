@@ -23,9 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 
-# pnpm
-pnpm-lock.yaml
-pnpm-workspace.yaml
-
 # Variables de entorno locales
 .env

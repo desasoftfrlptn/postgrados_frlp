@@ -99,6 +99,102 @@ async def legajo(db, cohorte_id, *, owner=None, estado="PENDIENTE", carrera="Mae
     return obj
 
 
+async def test_cpr_consulta_minima_sin_ampliar_otros_permisos(entorno):
+    client, db, carpeta = entorno
+    c = await cohorte(db)
+    l = await legajo(db, c.id, estado="ACTIVO", semaforo="ROJO")
+    archivo = await documento(db, l.id, carpeta)
+    cpr = await usuario(db, "cpr")
+    coordinador = await usuario(db, "coordinador")
+    docente = await usuario(db, "docente")
+    cabecera = auth(cpr)
+    campos = {"id", "numero_legajo", "nombre", "apellido", "cohorte_id", "carrera_elegida", "tipo_carrera", "estado"}
+
+    lista = await client.get("legajos", headers=cabecera)
+    assert lista.status_code == 200
+    assert set(lista.json()["data"][0]) == campos
+    detalle = await client.get(f"legajos/{l.id}", headers=cabecera)
+    assert detalle.status_code == 200
+    assert set(detalle.json()) == campos
+    assert (await client.get("legajos?dni=12345678", headers=cabecera)).status_code == 403
+    assert (await client.get("legajos?solicita_beca=true", headers=cabecera)).status_code == 403
+    assert (await client.get("legajos")).status_code == 401
+    assert (await client.get(f"legajos/{l.id}")).status_code == 401
+    assert (await client.get("legajos", headers=auth(docente))).status_code == 403
+    assert (await client.get(f"legajos/{l.id}", headers=auth(docente))).status_code == 403
+    assert "dni" in (await client.get(f"legajos/{l.id}", headers=auth(coordinador))).json()
+    assert "dni" in (await client.get("legajos", headers=auth(coordinador))).json()["data"][0]
+
+    assert (await client.get(f"legajos/{l.id}/exportar-pdf", headers=cabecera)).status_code == 403
+    assert (await client.get(f"legajos/{l.id}/documentos", headers=cabecera)).status_code == 403
+    assert (await client.get(f"documentos/{archivo.id}/download", headers=cabecera)).status_code == 403
+    assert (await client.patch(f"legajos/{l.id}/documentos/{archivo.id}", headers=cabecera,
+                               json={"accion": "APROBAR"})).status_code == 403
+    assert (await client.get("legajos/exportar", headers=cabecera)).status_code == 403
+    assert (await client.patch(f"legajos/{l.id}/estado", headers=cabecera,
+                               json={"estado": "BAJA", "comentario": "prueba"})).status_code == 403
+    assert (await client.patch(f"legajos/{l.id}", headers=cabecera, json={"nombre": "Otro"})).status_code == 405
+    assert (await client.delete(f"legajos/{l.id}", headers=cabecera)).status_code == 405
+    await db.refresh(l)
+    assert l.estado == "ACTIVO" and l.nombre == "API"
+    assert await db.scalar(select(func.count()).select_from(AuditoriaLegajo).where(AuditoriaLegajo.legajo_id == l.id)) == 0
+
+    trabajo = {"tipo": "Maestria", "titulo": "Tesis", "director": "Directora",
+               "fecha_cpr": "2026-11-01", "numero_resolucion": "123"}
+    alta = await client.post(f"legajos/{l.id}/trabajo-final", headers=cabecera, json=trabajo)
+    assert alta.status_code == 201
+    consulta = await client.get(f"legajos/{l.id}/trabajo-final", headers=cabecera)
+    assert consulta.status_code == 200 and consulta.json()["titulo"] == "Tesis"
+    cambio = await client.patch(f"trabajos-finales/{alta.json()['id']}", headers=cabecera, json={"titulo": "Tesis actualizada"})
+    assert cambio.status_code == 200 and cambio.json()["titulo"] == "Tesis actualizada"
+    consulta = await client.get(f"legajos/{l.id}/trabajo-final", headers=cabecera)
+    assert consulta.status_code == 200 and consulta.json()["titulo"] == "Tesis actualizada"
+    semaforo = await client.get(f"legajos/{l.id}/semaforo", headers=auth(coordinador))
+    assert semaforo.status_code == 200 and semaforo.json() == {"semaforo": "ROJO", "semaforo_manual": False}
+    riesgo = await client.get("graduacion/en-riesgo", headers=auth(coordinador))
+    assert riesgo.status_code == 200 and [item["id"] for item in riesgo.json()["data"]] == [str(l.id)]
+
+
+async def test_riesgo_paginacion_filtros_y_datos_persistidos(entorno):
+    client, db, _ = entorno
+    primera = await cohorte(db)
+    segunda = await cohorte(db)
+    coordinador = await usuario(db, "coordinador")
+    cpr = await usuario(db, "cpr")
+    rojos = []
+    for indice in range(5):
+        item = await legajo(db, primera.id if indice < 4 else segunda.id,
+                            carrera="Doctorado" if indice == 3 else "Maestria", semaforo="ROJO")
+        item.apellido = f"Prueba {indice}"
+        rojos.append(item)
+    verde = await legajo(db, primera.id, semaforo="VERDE")
+    await db.commit()
+    headers = auth(coordinador)
+    ids = []
+    for page in (1, 2, 3):
+        r = await client.get(f"graduacion/en-riesgo?page={page}&limit=2", headers=headers)
+        assert r.status_code == 200
+        assert (r.json()["total"], r.json()["pages"], r.json()["page"]) == (5, 3, page)
+        ids.extend(item["id"] for item in r.json()["data"])
+    assert len(ids) == len(set(ids)) == 5
+    assert set(ids) == {str(item.id) for item in rojos}
+    assert str(verde.id) not in ids
+
+    filtro = await client.get(f"graduacion/en-riesgo?cohorte_id={primera.id}&tipo_carrera=Doctorado", headers=headers)
+    assert filtro.status_code == 200
+    assert filtro.json()["total"] == 1 and filtro.json()["data"][0]["id"] == str(rojos[3].id)
+    vacio = await client.get(f"graduacion/en-riesgo?cohorte_id={segunda.id}&tipo_carrera=Doctorado", headers=headers)
+    assert vacio.json()["data"] == [] and vacio.json()["pages"] == 0
+    assert (await client.get("graduacion/en-riesgo")).status_code == 401
+    assert (await client.get("graduacion/en-riesgo", headers=auth(cpr))).status_code == 403
+
+    rojos[0].semaforo = "VERDE"
+    await db.commit()
+    actualizado = await client.get("graduacion/en-riesgo", headers=headers)
+    assert actualizado.json()["total"] == 4
+    assert str(rojos[0].id) not in {item["id"] for item in actualizado.json()["data"]}
+
+
 async def documento(db, legajo_id, carpeta):
     archivo = carpeta / (uuid4().hex + ".pdf")
     writer = PdfWriter(); writer.add_blank_page(width=595, height=842)

@@ -18,6 +18,7 @@ import { rolesSeminarios } from "./shared/menuConfig";
 // mantienen en sintonía con los `roles` de cada MenuItem del Sidebar.
 const ROLES_PERSONAL: readonly Rol[] = ["coordinador", "docente", "cpr", "admin"];
 const ROLES_COORDINACION: readonly Rol[] = ["coordinador"];
+const ROLES_CONSULTA_LEGAJOS: readonly Rol[] = ["coordinador", "cpr"];
 const ROLES_ESTUDIANTE: readonly Rol[] = ["estudiante"];
 
 export default function App() {
@@ -64,20 +65,16 @@ export default function App() {
                 element={<Dashboard path="/notificaciones" />}
               />
 
-              <Route
-                path="riesgo"
-                element={<Dashboard path="/riesgo" />}
-              />
+            </Route>
+
+            <Route element={<RequireAuth roles={ROLES_CONSULTA_LEGAJOS} />}>
+              <Route path="inscriptos" element={<Dashboard path="/inscriptos" />} />
             </Route>
 
             {/* ── Solo coordinación: el backend limita listar/exportar legajos a este rol ── */}
             <Route element={<RequireAuth roles={ROLES_COORDINACION} />}>
+              <Route path="riesgo" element={<Dashboard path="/riesgo" />} />
               <Route path="enlaces" element={<Dashboard path="/enlaces" />} />
-              <Route
-                path="inscriptos"
-                element={<Dashboard path="/inscriptos" />}
-              />
-
               <Route
                 path="inscriptos/nuevo"
                 element={<Dashboard path="/inscriptos/nuevo" />}
