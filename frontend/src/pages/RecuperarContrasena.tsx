@@ -185,7 +185,7 @@ export default function RecuperarContrasena() {
                                     setError(null);
                                     setModo('restablecer');
                                 }}
-                                className="font-medium text-slate-700 underline hover:text-slate-950"
+                                className="cursor-pointer font-medium text-slate-700 hover:text-slate-950 hover:underline"
                             >
                                 Ya tengo un código de recuperación
                             </button>
@@ -272,7 +272,7 @@ export default function RecuperarContrasena() {
                                     setMensaje(null);
                                     setModo('solicitar');
                                 }}
-                                className="font-medium text-slate-700 underline hover:text-slate-950"
+                                className="cursor-pointer font-medium text-slate-700 hover:text-slate-950 hover:underline"
                             >
                                 Solicitar un nuevo código
                             </button>
