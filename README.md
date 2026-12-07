@@ -232,7 +232,7 @@ Una historia de usuario está **terminada** cuando cumple **todos** estos criter
 
 - **Pantallas a desarrollar:** wizard de Ingresantes en 4 pasos.
 - **Pantallas fuera de alcance:** login, portal autenticado y web principal.
-- **Referencia visual:** [`docs/Mockup_Figma/`](docs/Mockup_Figma/) — stepper de 4 pasos, cards de formulario y dropzones de documentos.
+- **Referencia visual:** las pantallas implementadas, descriptas en el [manual de usuario](docs/MANUAL_DE_USUARIO.md#6-referencia-de-pantallas-menús-y-botones).
 
 **¿Quieres cambiar algo?**  
 El stack es flexible. Si prefieres **full TypeScript** (React + NestJS + Prisma), también es una excelente opción (más demandada en algunas empresas, pero más verbose).

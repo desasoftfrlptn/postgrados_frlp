@@ -18,6 +18,7 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ### Documentación
 - Un solo manual de usuario en `docs/MANUAL_DE_USUARIO.md`: queda la versión completa (Core y módulos B, C y D), con tests y solución de problemas
 - Se quita `onboarding/GUIA_RAPIDA_CORE.md`: era una guía de ejemplo y su contenido está en el manual
+- Se quitan `docs/Mockup/` y `docs/Mockup_Figma/`: mockups de referencia iniciales; las pantallas reales se describen en el manual
 
 ### Added
 - Estructura inicial del repositorio

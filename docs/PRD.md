@@ -78,7 +78,7 @@ Presentamos el  **Product Requirements Document (PRD)** completo para el proyect
 - Upload y gestión de documentos PDF (DNI, Título, etc.) con validación de integridad.
 - Buscador por DNI/Apellido y listados filtrables por cohorte.
 
-**Referencia visual del wizard de Ingresantes:** [`docs/Mockup_Figma/`](docs/Mockup_Figma/). El flujo modela 4 pasos: Datos Personales, Contacto y Residencia, Antecedentes y Motivaciones, Documentación y Archivos.
+**Referencia visual del wizard de Ingresantes:** el wizard implementado (`apps/frontend/app/wizard/`), descripto en el [manual de usuario](MANUAL_DE_USUARIO.md#6-referencia-de-pantallas-menús-y-botones). El flujo modela 4 pasos: Datos Personales, Contacto y Residencia, Antecedentes y Motivaciones, Documentación y Archivos.
 
 **Módulos de Especialización (Uno por equipo):**
 
@@ -445,7 +445,7 @@ Para considerar una funcionalidad como "completa" (Done), debe cumplir:
 - Estándar IEEE 830-1998 para especificación de requisitos.
 
 ### Anexo C: Mockups de Referencia
-*Nota: Los wireframes de interfaz se encuentran en el repositorio `/docs/Mockup_Figma/` y sirven como referencia para el wizard de Ingresantes (web/escritorio primero, mobile-ready después).*
+*Nota: Los mockups de referencia iniciales se quitaron del repositorio (la exportación de Figma Make no era trabajo propio del equipo). Las pantallas implementadas se describen en el [manual de usuario](MANUAL_DE_USUARIO.md#6-referencia-de-pantallas-menús-y-botones) (web/escritorio primero, mobile-ready después).*
 
 ---
 
