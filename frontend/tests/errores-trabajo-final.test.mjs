@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { afterAll, beforeAll, test } from "vitest";
 import { createServer } from "vite";
 
 let servidor;
@@ -8,7 +8,7 @@ let erroresDeTrabajoFinal;
 let ApiError;
 let fetchOriginal;
 
-before(async () => {
+beforeAll(async () => {
   servidor = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom" });
   ({ trabajoFinalApi } = await servidor.ssrLoadModule("/src/shared/api/endpoints.ts"));
   ({ erroresDeTrabajoFinal } = await servidor.ssrLoadModule("/src/dashboard-coordinador/components/erroresTrabajoFinal.ts"));
@@ -18,7 +18,7 @@ before(async () => {
   fetchOriginal = globalThis.fetch;
 });
 
-after(async () => {
+afterAll(async () => {
   globalThis.fetch = fetchOriginal;
   await servidor.close();
 });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { afterAll, beforeAll, test } from "vitest";
 import { createServer } from "vite";
 
 let servidor;
@@ -9,7 +9,7 @@ let ApiError;
 let fetchOriginal;
 let sesionesVencidas = 0;
 
-before(async () => {
+beforeAll(async () => {
   servidor = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom" });
   ({ riesgoApi } = await servidor.ssrLoadModule("/src/shared/api/endpoints.ts"));
   ({ configureApiClient, ApiError } = await servidor.ssrLoadModule("/src/shared/api/client.ts"));
@@ -18,7 +18,7 @@ before(async () => {
     onUnauthorized: () => { sesionesVencidas++; } });
 });
 
-after(async () => {
+afterAll(async () => {
   globalThis.fetch = fetchOriginal;
   await servidor.close();
 });

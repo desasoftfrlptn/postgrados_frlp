@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { afterAll, beforeAll, test } from "vitest";
 import { createServer } from "vite";
 
 let servidor;
@@ -10,7 +10,7 @@ let fetchOriginal;
 let solicitudes;
 let sesionExpirada;
 
-before(async () => {
+beforeAll(async () => {
   servidor = await createServer({
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     appType: "custom",
@@ -25,7 +25,7 @@ before(async () => {
   });
 });
 
-after(async () => {
+afterAll(async () => {
   globalThis.fetch = fetchOriginal;
   await servidor.close();
 });
