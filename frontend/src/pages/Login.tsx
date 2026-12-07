@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../auth/useAuth';
 
@@ -74,6 +74,14 @@ export default function Login() {
                     >
                         {isLoading ? 'Ingresando...' : 'Ingresar'}
                     </button>
+                    <div className="pt-1 text-center">
+                        <Link
+                            to="/recuperar-contrasena"
+                            className="text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline"
+                        >
+                            ¿Olvidaste tu contraseña?
+                        </Link>
+                    </div>
                 </form>
             </section>
         </main>

@@ -57,3 +57,22 @@ class AuthRefreshSession(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
+
+class TokenRecuperacionContrasena(Base):
+    __tablename__ = "tokens_recuperacion_contrasena"
+    __table_args__ = (
+        UniqueConstraint("codigo_hash", name="uq_tokens_recuperacion_codigo_hash"),
+        Index("ix_tokens_recuperacion_user_id", "user_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False
+    )
+    codigo_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expira_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    usado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+

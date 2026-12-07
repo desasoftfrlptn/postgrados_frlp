@@ -47,7 +47,9 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
       EMAIL_FROM: ${EMAIL_FROM:-noreply@posgrado.frlp.utn.edu.ar}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       NODE_ENV: ${NODE_ENV:-development}
       PORT: ${PORT:-8000}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
