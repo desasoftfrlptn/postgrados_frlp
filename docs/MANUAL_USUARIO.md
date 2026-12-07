@@ -15,27 +15,187 @@ Este manual guía a aspirantes, estudiantes, docentes y personal de Coordinació
 
 ## 1. Instalación y acceso
 
-**Completar por Anna Luz Serena.**
+**Completado por Anna Luz Serena.**
 
-| Parte del recorrido | Texto para completar |
+### 1.1. Requisitos previos
+
+El sistema puede ejecutarse de dos maneras: mediante Docker Compose (opción recomendada para una puesta en marcha rápida y reproducible) o levantando cada componente localmente.
+
+Para la ejecución local se necesita:
+
+- **Python** y **uv**, para administrar el entorno y las dependencias del backend.
+- **Node.js** y **pnpm**, para instalar las dependencias y ejecutar el frontend.
+- **PostgreSQL**, como motor de base de datos.
+- **Git**, para obtener el código fuente.
+- **Docker y Docker Compose**, únicamente si se elige la modalidad de ejecución contenerizada.
+
+> **Importante:** utilizar las versiones indicadas en los archivos de configuración del repositorio. No publicar ni compartir el archivo `.env` ni sus credenciales; cada entorno debe configurar sus propias variables.
+
+### 1.2. Iniciar todo el sistema con Docker Compose (recomendado)
+
+1. Clonar el repositorio y abrir una terminal en el directorio raíz del proyecto.
+    ```bash
+    git clone git@github.com:annaluzserena/postgrados_frlp.git
+    ```
+2. Verificar que Docker Desktop (o el servicio Docker equivalente) esté iniciado.
+3. Crear el archivo `.env` a partir del ejemplo provisto (`.env.example`) y completar los valores correspondientes.
+    ```bash
+    cp .env.example .env
+    ```
+4. Ejecutar:
+
+   ```bash
+   docker compose up --build
+   ```
+
+   Si las imágenes ya están construidas y no se necesitan reconstruir, puede utilizarse `docker compose up`.
+
+5. Esperar a que los servicios terminen de iniciar. La primera ejecución puede demorar más porque Docker debe descargar o construir las imágenes y preparar los servicios.
+6. Abrir la aplicación en el navegador:
+
+   - **Frontend:** `http://localhost:5173`
+   - **Documentación interactiva de la API (entorno de desarrollo):** `http://localhost:8000/docs`
+   - **MailHog:** `http://localhost:8025`
+
+   **Pantalla de inicio del frontend en el puerto 5173**
+   ![Pantalla de inicio del frontend en el puerto 5173](pantallas/Pantalla_Inicio_Frontend.png)
+
+   **Pantalla de documentación autogenerada de la api en el puerto 8000**
+   ![Pantalla de documentación autogenerada de la api en el puerto 8000](pantallas/Pantalla_Documentación_API.png)
+
+   **Pantalla de MailHog en el puerto 8025**
+   ![Pantalla de MailHog en el puerto 8025](pantallas/Pantalla_MailHog.png)
+
+Para detener los servicios, volver a la terminal donde se ejecuta Docker Compose y presionar `Ctrl + C`. También puede utilizarse `docker compose down` desde otra terminal ubicada en la raíz del proyecto.
+
+> `docker compose down` detiene y elimina los contenedores, pero no elimina los volúmenes persistentes. No utilizar `docker compose down -v` salvo que se quiera borrar también la información persistida de la base de datos.
+
+### 1.3. Ejecución local sin Docker
+
+Esta modalidad requiere iniciar PostgreSQL por separado y ejecutar backend y frontend en terminales independientes.
+
+**Backend (FastAPI):**
+
+1. Abrir una terminal en el directorio `backend`.
+2. Instalar/sincronizar las dependencias declaradas por el proyecto:
+
+   ```bash
+   uv sync
+   ```
+
+3. Configurar las variables de entorno local en el archivo `.env`.
+4. Aplicar las migraciones de base de datos:
+
+   ```bash
+   uv run alembic upgrade head
+   ```
+
+5. Correr la seed con datos de prueba:
+
+   ```bash
+   uv run python -m scripts.seed
+   ```
+
+6. Iniciar la API:
+
+   ```bash
+   uv run -m src.main
+   ```
+
+**Frontend (React):**
+
+1. Abrir otra terminal en el directorio `frontend`.
+2. Instalar las dependencias:
+
+   ```bash
+   pnpm install
+   ```
+
+3. Iniciar el servidor de desarrollo:
+
+   ```bash
+   pnpm dev
+   ```
+
+4. Abrir en el navegador la dirección `http://localhost:5173`.
+
+### 1.4. Iniciar sesión
+
+1. Abrir la dirección del frontend indicada en el apartado anterior.
+2. En la pantalla inicial, completar los campos de Email y Contraseña con alguna de las credenciales de la seed. Por ejemplo: `coordinador.demo@ejemplo.com` y `CoordinadorDemo2026!`. Cambiar la palabra coordinador por el rol al que se quiera acceder, como cpr, estudiante, docente, admin.
+3. Presionar el botón `Ingresar`.
+4. Si los datos son válidos, el sistema redirige al panel correspondiente al rol de la cuenta.
+
+Si las credenciales son incorrectas, revisar los datos ingresados y volver a intentarlo. El sistema mostrará un mensaje de `Credenciales inválidas`.
+
+#### 1.4.1 Flujo alternativo - Recuperar contraseña
+
+1. Presionar el texto `¿Olvidaste tu contraseña?`.
+2. En la ventana emergente, completar el campo de Email con el correo electrónico que registraste.
+3. Presionar el botón `Enviar`.
+
+**Pantalla de recuperación de contraseña**
+![Pantalla de recuperación de contraseña](pantallas/Pantalla_Recuperar_Contraseña.png)
+
+> El aspirante que todavía no es estudiante no necesita una cuenta de usuario para iniciar la preinscripción: accede mediante el enlace de inscripción generado por Coordinación. La activación de una cuenta de estudiante se realiza posteriormente, cuando se habilita la matrícula y se comparte el enlace de activación correspondiente.
+> La recuperación de contraseña no se encuentra implementada en el backend.
+
+### 1.5. Acceso según el rol
+
+Las opciones disponibles dependen del rol asociado a la cuenta. La documentación funcional distingue, entre otros, los siguientes perfiles:
+
+| Rol | Acceso y responsabilidad general |
 |---|---|
-| Preparar el entorno | [Indicar qué instalar, cómo iniciar el sistema y en qué dirección se abre. Tomar como base la guía de instalación local.] |
-| Iniciar sesión | [Indicar cómo abrir el formulario, qué datos ingresar y qué pantalla aparece al entrar.] |
-| Acceso por roles | [Indicar qué opciones del menú corresponden a Coordinación, Administración, Docente, Estudiante y CPR.] |
-| Períodos de inscripción | [Mostrar dónde configurar las fechas y cómo reconocer un período vigente.] |
-| Cerrar sesión | [Indicar en qué parte de la pantalla está la opción.] |
+| **Coordinación** | Gestiona cohortes y períodos de inscripción, consulta y revisa legajos, administra el proceso de admisión y realiza las acciones habilitadas para la coordinación. |
+| **Administración (`ADMIN`)** | Accede a las funciones de administración y configuración del sistema que tenga habilitadas. |
+| **Docente** | Accede a los seminarios que tiene asignados y a las funciones académicas habilitadas para registrar o consultar información. No debe acceder a seminarios de otros docentes. |
+| **Estudiante** | Accede a la información propia, incluido **Mi legajo**, una vez activada su cuenta. |
+| **CPR** | Puede crear y modificar los datos de tesis/TFI que corresponden a la Comisión de Posgrado Regional. |
 
-[Guía de instalación local](../onboarding/SETUP_LOCAL.md) · [Implementación de períodos](https://github.com/annaluzserena/postgrados_frlp/commit/00d657e)
+
+### 1.6. Configurar y consultar los períodos de inscripción
+
+La apertura y el cierre de los períodos de inscripción son responsabilidad del usuario con permisos de **Coordinación**.
+
+1. Navegar hacia la sección principal `Panel`.
+2. Si hay un período activo, puede seleccionar `Cerrar período de inscripción` para cerrarlo. Apretar `Configurar nuevo período` para crear uno nuevo en la cohorte actual.
+3. Seleccionar la fecha de apertura y la fecha de cierre (opcional).
+4. Apretar el botón de `Guardar` para guardar los cambios, o `Cancelar`.
+
+Un período está vigente cuando la fecha y hora actuales se encuentran dentro del intervalo configurado y el período está habilitado/abierto. Si no existe un período vigente para la cohorte actual, al intentar ingresar por un enlace de inscripción se informa que la inscripción está cerrada, y cuál será la próxima apertura, si corresponde.
+
+**Sección de configuración de períodos de inscripción**
+![Sección de configuración de períodos de inscripción](pantallas/Control_De_Inscripción.png)
+
+**Ventana de configuración de un nuevo período**
+![Ventana de configuración de un nuevo período](pantallas/Ventana_Configurar_Periodo.png)
+
+### 1.7. Cerrar sesión
+
+Para salir de la cuenta, seleccionar `Cerrar sesión` en el panel lateral izquierdo en la parte inferior, o en las opciones de la sección de la derecha si es estudiante. Una vez finalizada la sesión, el sistema vuelve a la pantalla de login. Si se necesita ingresar nuevamente a una sección privada, será necesario iniciar sesión otra vez.
+
+**Ubicación del botón de cerrar sesión para usuarios con panel**
+![Ubicación del botón de cerrar sesión para usuarios con panel](pantallas/Cerrar_Sesion_Panel.png)
+
+**Ubicación del botón de cerrar sesión para estudiantes**
+![Ubicación del botón de cerrar sesión para estudiantes](pantallas/Cerrar_Sesion_Estudiante.png)
+
 
 ## 2. Cohortes e inscripciones
 
-**Completar por Aaron Gómez Gago.**
+**Responsable del flujo documentado — Gomez Gago Aaron**
 
-1. Desde [nombre de la pantalla], seleccionar [acción para crear o elegir una cohorte].
-2. Completar [datos requeridos] y habilitar la inscripción mediante [nombre del control]. Indicar cómo comprobar que la cohorte quedó disponible.
-3. Con una cohorte abierta, mostrar qué sucede cuando una persona se inscribe en dos carreras con el mismo DNI. Incluir [resultado de la segunda inscripción] y [mensaje que aparece al exceder el límite], según la versión integrada.
+1. Como integrante de Coordinación, desde **Enlaces de acceso**, seleccione  **Inscripción** como **Tipo de enlace**.
+2. En **Cohorte**, se pueden visualizar las cohortes precargadas del sistema, incluyendo aquellas con inscripción cerrada, las cuales no se pueden seleccionar.
+3. Con una cohorte abierta, al completar el formulario de inscripción con un mismo DNI:
+    - **Dos carreras distintas:** El sistema permite registrar hasta **2 carreras diferentes** para un mismo DNI dentro de la misma cohorte, generando un legajo independiente por cada carrera seleccionada.
+    - **Carrera duplicada:** Si se intenta volver a inscribir el mismo DNI en una carrera ya registrada en esa cohorte, la operación es rechazada con el mensaje: *"No se pudo enviar la inscripción: Ya existe una inscripción con este DNI para esta carrera en la cohorte actual"*.
+    - **Exceso del límite permitido:** Si una persona ya posee 2 carreras inscriptas en la cohorte e intenta enviar una tercera inscripción con el mismo DNI, el sistema bloquea el registro y muestra: *"No se pudo enviar la inscripción: El DNI ya alcanzó el límite máximo de 2 carreras en esta cohorte"*.
 
-[Implementación de cohortes](https://github.com/annaluzserena/postgrados_frlp/commit/2623069) · [Prueba del DNI](https://github.com/annaluzserena/postgrados_frlp/commit/fb3bdd5)
+**Nota:** En la versión actual no existe una pantalla específica de cohortes que permita la creación de una nueva cohorte, completar sus datos o habilitar/deshabilitar la inscripción de la misma.
+
+
+[Implementación de cohortes](https://github.com/annaluzserena/postgrados_frlp/commit/2623069) · [Prueba del DNI](https://github.com/annaluzserena/postgrados_frlp/commit/51450ad)
 
 ## 3. Inscripción, beca y matriculación
 
@@ -67,19 +227,21 @@ Este manual guía a aspirantes, estudiantes, docentes y personal de Coordinació
 
 ## 4. Gestión documental y estadísticas
 
-**Completar por Solange Rodrigo.**
+**Completada por Solange Rodrigo.**
 
-| Parte del recorrido | Texto para completar |
+| Parte del recorrido | Descripción del procedimiento |
 |---|---|
-| Adjuntar y reemplazar documentos | [Indicar cómo elegir un PDF en inscripción o seguimiento y comprobar que quedó cargado.] |
-| Validaciones de PDF y ClamAV | [Incorporar los requisitos y explicar qué hacer cuando un PDF supera el tamaño, tiene contraseña o no puede verificarse.] |
-| Revisar y descargar | [Indicar desde qué pantalla se abre o descarga el PDF y cómo aprobarlo, observarlo o marcarlo como faltante.] |
-| Consultar desgranamiento | [Mostrar dónde está el gráfico de desgranamiento y cómo interpretar sus datos por cohorte.] |
+| Adjuntar y reemplazar documentos | Desde el formulario de inscripción o la pantalla de seguimiento del legajo, localizar el apartado de documentación y seleccionar el documento correspondiente. Presionar la opción para adjuntar el archivo y elegir un PDF desde el dispositivo. Una vez finalizada la carga, comprobar que el documento aparece asociado al legajo. Para reemplazarlo, seleccionar un nuevo archivo y realizar nuevamente la carga. |
+| Validaciones de PDF y ClamAV | El sistema admite archivos PDF de hasta 5 MB. Al adjuntar un documento, verifica que el formato real corresponda a un PDF, que el archivo pueda abrirse correctamente, que no esté protegido con contraseña y que contenga al menos una página. Además, se realiza un análisis de seguridad mediante ClamAV para detectar posibles amenazas. Si el archivo supera el tamaño permitido, se debe comprimir o generar una versión más liviana. Si tiene contraseña, se debe guardar una copia sin protección. Si el archivo está dañado o no puede verificarse, se debe generar nuevamente. Si el antivirus no está disponible, el sistema bloquea la carga hasta poder realizar el análisis. |
+| Revisar y descargar | Desde el legajo del aspirante, ingresar al apartado de documentación para consultar los archivos adjuntos. Seleccionar el documento para revisarlo y utilizar la opción de descarga cuando sea necesario. Después de verificar su contenido, actualizar su estado según corresponda: Pendiente de revisión, Aprobado, Observado o Faltante. Si se observa un documento, indicar qué debe corregirse para que pueda ser reemplazado. |
+| Consultar desgranamiento | Ingresar al apartado de estadísticas y localizar el gráfico de desgranamiento. Consultar los datos correspondientes a cada cohorte para observar la evolución de los estudiantes durante su trayectoria académica. El gráfico permite identificar diferencias entre la cantidad de estudiantes que comienzan y los que continúan o finalizan el recorrido, facilitando la detección de posibles abandonos y el análisis de la permanencia estudiantil. |
+
+## Los requisitos de carga y seguridad están respaldados por la implementación que realizaste: validación de PDF, límite de 5 MB, comprobación con pypdf y análisis mediante ClamAV.
 
 [Gestión documental ya publicada por Solange](https://github.com/annaluzserena/postgrados_frlp/blob/2cadb17677c09d951bc86ddf1b2bbc0dbcc6255a/docs/MANUAL_USUARIO.md) · [Gráfico de desgranamiento](https://github.com/annaluzserena/postgrados_frlp/commit/a56a552)
 
 
-### Referencia de gestión documental ya publicada
+### Gestión documental
 
 #### 1. Objetivo
 
@@ -307,7 +469,7 @@ Estas pruebas permiten comprobar que las validaciones de seguridad se apliquen a
 | Responsable | Evidencia de cierre |
 |---|---|
 | Nardulli  Ornela | [Pruebas de frontend del flujo de coordinación](#pruebas-de-frontend-del-flujo-de-coordinación). |
-| Anna Luz Serena | **Completar por Anna Luz Serena.** [Enlace a una corrida exitosa con Python, PostgreSQL y pytest y al tag v1.0.] |
+| Anna Luz Serena | **Completar por Anna Luz Serena.** [Agregar enlace a la ejecución exitosa de CI con backend, PostgreSQL y pytest; indicar el resultado de las pruebas y agregar el enlace al tag/release final (`v1.0` o el nombre efectivamente publicado). Si corresponde, incluir también evidencia de que `docker compose up` inicia correctamente los servicios.] |
 | Facundo Fernandes | **Completar por Facundo Fernandes.** [Enlace a la prueba de integración con base de datos real.] |
 
 ### Pruebas de frontend del flujo de coordinación

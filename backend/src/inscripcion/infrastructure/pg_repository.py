@@ -23,11 +23,35 @@ class PostgresLegajoRepository:
     async def obtener_cohorte(self, cohorte_id: UUID) -> Cohorte | None:
         return await self._db.get(Cohorte, cohorte_id)
 
-    async def existe_dni_en_cohorte(self, cohorte_id: UUID, dni: str) -> bool:
+    # async def existe_dni_en_cohorte(self, cohorte_id: UUID, dni: str) -> bool:
+    #    result = await self._db.scalar(
+    #        select(Legajo.id).where(
+    #            Legajo.cohorte_id == cohorte_id,
+    #            Legajo.dni == dni,
+    #        ) #.limit(2) dni puede aparecer hasta 2 veces en una cohorte
+    #    )
+    #    return result is not None
+
+    async def existe_inscripcion_en_cohorte_y_carrera(
+        self, cohorte_id: UUID, dni: str, carrera_elegida: str
+    ) -> bool:
+        carrera = carrera_elegida.strip()
         result = await self._db.scalar(
-            select(Legajo.id).where(Legajo.cohorte_id == cohorte_id, Legajo.dni == dni).limit(2) # dni puede aparecer hasta 2 veces en una cohorte
+            select(Legajo.id).where(
+                Legajo.cohorte_id == cohorte_id,
+                Legajo.dni == dni,
+                func.lower(func.trim(Legajo.carrera_elegida)) == carrera.lower(),
+            )
         )
         return result is not None
+
+    async def contar_inscripciones_en_cohorte(self, cohorte_id: UUID, dni: str) -> int:
+        return int(await self._db.scalar(
+            select(func.count(Legajo.id)).where(
+                Legajo.cohorte_id == cohorte_id,
+                Legajo.dni == dni,
+            )
+        ) or 0)
 
     async def crear(self, datos: dict[str, Any]) -> Legajo:
         legajo = Legajo(**datos)
