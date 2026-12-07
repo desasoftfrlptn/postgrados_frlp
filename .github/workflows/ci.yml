@@ -1,6 +1,6 @@
 # CI — Sistema de Posgrado (Core)
 #
-# Corre en cada push y en cada Pull Request. Tres trabajos:
+# Corre en cada push, en cada Pull Request y a mano (pestaña Actions → CI → "Run workflow"). Tres trabajos:
 #   1. backend:  tests (pytest) con cobertura mínima del 70 % y migraciones al día
 #   2. frontend: chequeo de tipos (TypeScript) y compilación de la versión web
 #   3. e2e:      levanta TODO con docker compose (también prueba que las imágenes se
@@ -13,6 +13,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:   # Permite correrlo a mano desde la pestaña Actions
 
 jobs:
   backend:

@@ -4,6 +4,7 @@
 [![Estado](https://img.shields.io/badge/estado-En%20Desarrollo-yellow)](#)
 [![Cobertura objetivo](https://img.shields.io/badge/cobertura-≥70%25-green)](#)
 [![Semana actual](https://img.shields.io/badge/semana-1%20de%2032-blue)](#)
+[![CI](https://github.com/Bebedor22/postgrados_frlp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bebedor22/postgrados_frlp/actions/workflows/ci.yml)
 
 > **Proyecto integrador** de la cátedra **Desarrollo de Software** — 3° año · Turno NOche · Ingeniería en Sistemas de Información · UTN FRLP · 2026
 
@@ -64,10 +65,10 @@ Lee en este orden antes de escribir código:
 3. 📦 [`docs/PRD.md`](docs/PRD.md) — Detalle funcional con criterios de aceptación (Gherkin)
 4. 🏗️ [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) — Cómo estructurar el código
 5. 🗓️ [`docs/CRONOGRAMA.md`](docs/CRONOGRAMA.md) — Tu roadmap personal de las próximas 30 semanas
-6. 🚀 [`onboarding/Guia_KickOff.md`](docs/onboarding/GUIA_KICKOFF.md) — Qué entregar en la semana 3
+6. 🚀 [`onboarding/Guia_KickOff.md`](onboarding/Guia_KickOff.md) — Qué entregar en la semana 3
 7. 🔌 [`docs/DATA_MAPPING.md`](docs/DATA_MAPPING.md) — **Mapeo de datos Frontend ↔ Backend (FastAPI)**
-8. ⚡ [`onboarding/GUIA_RAPIDA_CORE.md`](onboarding/GUIA_RAPIDA_CORE.md) — **Cómo levantar y mostrar el Core actual** (backend + frontend, usuarios de prueba, guion de demo)
-9. 📘 [`docs/MANUAL_DE_USUARIO.md`](docs/MANUAL_DE_USUARIO.md) — **Manual de usuario** por rol: aspirante, estudiante, coordinación, dirección, docente y CPR
+8. 📘 [`docs/MANUAL_DE_USUARIO.md`](docs/MANUAL_DE_USUARIO.md) — **Manual de usuario**: cómo levantar, usar y probar el sistema (Core y módulos B, C y D)
+9. 🧪 [`docs/ESTRATEGIA_DE_TESTS.md`](docs/ESTRATEGIA_DE_TESTS.md) — **Estrategia de tests**: qué se prueba, cómo correrlo y el CI
 ---
 
 ## Estructura de Módulos
@@ -87,7 +88,7 @@ Los módulos B, C y D viven en `apps/backend/src/{carga_academica,seguimiento_gr
 
 > **Requisitos previos:** Git · Docker Desktop (no hace falta instalar Node, Python ni Postgres)
 
-> Guía completa (tests, guion de la demo y problemas comunes): [`onboarding/GUIA_RAPIDA_CORE.md`](onboarding/GUIA_RAPIDA_CORE.md)
+> Guía completa (cuentas, recorrido de la demo y problemas comunes): [`docs/MANUAL_DE_USUARIO.md`](docs/MANUAL_DE_USUARIO.md)
 
 ```bash
 # 1. Cloná el repositorio y entrá a la rama del Core
@@ -231,7 +232,7 @@ Una historia de usuario está **terminada** cuando cumple **todos** estos criter
 
 - **Pantallas a desarrollar:** wizard de Ingresantes en 4 pasos.
 - **Pantallas fuera de alcance:** login, portal autenticado y web principal.
-- **Referencia visual:** [`docs/Mockup_Figma/`](docs/Mockup_Figma/) — stepper de 4 pasos, cards de formulario y dropzones de documentos.
+- **Referencia visual:** las pantallas implementadas, descriptas en el [manual de usuario](docs/MANUAL_DE_USUARIO.md#6-referencia-de-pantallas-menús-y-botones).
 
 **¿Quieres cambiar algo?**  
 El stack es flexible. Si prefieres **full TypeScript** (React + NestJS + Prisma), también es una excelente opción (más demandada en algunas empresas, pero más verbose).
