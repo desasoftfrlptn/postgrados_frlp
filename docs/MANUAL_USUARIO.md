@@ -274,12 +274,31 @@ Estas pruebas permiten comprobar que las validaciones de seguridad se apliquen a
 
 ## 7. Seguimiento de graduación
 
-**Completar por Belén Martí.**
+**Responsable del flujo documentado — Belén Martí**
 
-1. Desde [pantalla y rol habilitado], abrir el legajo y elegir [acción para registrar un trabajo final]. Incluir los datos que se cargan y cómo modificar un trabajo guardado.
-2. En [ubicación del semáforo], explicar qué significa cada color, cuándo se actualiza y cómo comprobar que se conserva al volver a abrir el legajo.
-3. Entrar en [nombre de la pantalla de estudiantes en riesgo], aplicar [filtros disponibles] y explicar qué se puede consultar.
-4. Verificar en la versión integrada si existe una acción para registrar la graduación. Si está habilitada, indicar [rol, pantalla y confirmación del cambio].
+### Buscar y abrir un legajo
+
+1. Iniciá sesión con una cuenta de **Coordinación** o **CPR** y elegí **Inscriptos** en el menú.
+2. En **Buscar por apellido**, escribí el apellido del estudiante. Con una cuenta de CPR, ingresá al menos tres letras para aplicar la búsqueda. Con una cuenta de Coordinación también podés usar **Buscar por DNI**.
+3. Ubicá al estudiante en la lista y elegí **Ver legajo**. Se abre su ficha. En la vista de CPR vas a ver el nombre, la carrera, la cohorte y el número de legajo si está asignado.
+
+### Registrar y consultar un trabajo final
+
+1. Con una cuenta de **CPR**, abrí el legajo del estudiante desde **Inscriptos**. Si el legajo está activo y todavía no tiene un trabajo final registrado, presioná **Trabajo final**.
+2. En **Alta de Trabajo Final / Tesis**, elegí el **Tipo** entre **Trabajo Final Integrador**, **Maestría** y **Doctorado**. Completá **Título**, **Director**, **Fecha CPR** y **N.º Resolución**. Si corresponde, completá **Codirector**.
+3. Presioná **Guardar**. Si el registro se guardó, el formulario se cierra y los datos aparecen en **Trabajo final**. Si se muestra un error, revisá los campos indicados y volvé a presionar **Guardar**.
+4. Para consultar un trabajo guardado, volvé a abrir el legajo desde **Inscriptos**. CPR ve los datos en **Trabajo final** y Coordinación los ve en **Trabajo Final**.
+
+### Consultar el semáforo de graduación
+
+1. Con una cuenta de **Coordinación**, entrá en **Inscriptos** y elegí **Ver legajo** en la fila del estudiante.
+2. Localizá **Semáforo** en el detalle. Allí se muestra el color registrado para el legajo. **ROJO** identifica a quienes aparecen en **Estudiantes en riesgo**. También pueden figurar **AMARILLO** o **VERDE**.
+
+### Consultar y exportar el listado de estudiantes en riesgo
+
+1. Con una cuenta de **Coordinación**, elegí **Estadísticas** en el menú. En **Estadísticas de cohorte**, seleccioná **En riesgo** para abrir **Estudiantes en riesgo**.
+2. Consultá **Apellido y nombre**, **Carrera**, **Fecha de inscripción** y **Semáforo**. El listado reúne los legajos con semáforo **ROJO**, ordenados por apellido y nombre. Las columnas **Seminarios adeudados** y **Días sin avance** muestran **No disponible**.
+3. Si hay varias páginas, usá **Anterior** y **Siguiente**. Si querés descargar el listado completo, presioná **Exportar todos a Excel**. La descarga incluye todas las páginas.
 
 [Prueba del flujo de seguimiento](https://github.com/annaluzserena/postgrados_frlp/commit/37d25b4)
 
