@@ -29,13 +29,19 @@ Este manual guía a aspirantes, estudiantes, docentes y personal de Coordinació
 
 ## 2. Cohortes e inscripciones
 
-**Completar por Aaron Gómez Gago.**
+**Responsable del flujo documentado — Gomez Gago Aaron**
 
-1. Desde [nombre de la pantalla], seleccionar [acción para crear o elegir una cohorte].
-2. Completar [datos requeridos] y habilitar la inscripción mediante [nombre del control]. Indicar cómo comprobar que la cohorte quedó disponible.
-3. Con una cohorte abierta, mostrar qué sucede cuando una persona se inscribe en dos carreras con el mismo DNI. Incluir [resultado de la segunda inscripción] y [mensaje que aparece al exceder el límite], según la versión integrada.
+1. Como integrante de Coordinación, desde **Enlaces de acceso**, seleccione  **Inscripción** como **Tipo de enlace**.
+2. En **Cohorte**, se pueden visualizar las cohortes precargadas del sistema, incluyendo aquellas con inscripción cerrada, las cuales no se pueden seleccionar.
+3. Con una cohorte abierta, al completar el formulario de inscripción con un mismo DNI:
+    - **Dos carreras distintas:** El sistema permite registrar hasta **2 carreras diferentes** para un mismo DNI dentro de la misma cohorte, generando un legajo independiente por cada carrera seleccionada.
+    - **Carrera duplicada:** Si se intenta volver a inscribir el mismo DNI en una carrera ya registrada en esa cohorte, la operación es rechazada con el mensaje: *"No se pudo enviar la inscripción: Ya existe una inscripción con este DNI para esta carrera en la cohorte actual"*.
+    - **Exceso del límite permitido:** Si una persona ya posee 2 carreras inscriptas en la cohorte e intenta enviar una tercera inscripción con el mismo DNI, el sistema bloquea el registro y muestra: *"No se pudo enviar la inscripción: El DNI ya alcanzó el límite máximo de 2 carreras en esta cohorte"*.
 
-[Implementación de cohortes](https://github.com/annaluzserena/postgrados_frlp/commit/2623069) · [Prueba del DNI](https://github.com/annaluzserena/postgrados_frlp/commit/fb3bdd5)
+**Nota:** En la versión actual no existe una pantalla específica de cohortes que permita la creación de una nueva cohorte, completar sus datos o habilitar/deshabilitar la inscripción de la misma.
+
+
+[Implementación de cohortes](https://github.com/annaluzserena/postgrados_frlp/commit/2623069) · [Prueba del DNI](https://github.com/annaluzserena/postgrados_frlp/commit/51450ad)
 
 ## 3. Inscripción, beca y matriculación
 
