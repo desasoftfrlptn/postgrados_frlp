@@ -23,6 +23,7 @@ globalThis.localStorage = globalThis.localStorage ?? {
 const jiti = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { AuthContext } = await jiti.import('../src/auth/auth-context.ts');
 const { default: Login } = await jiti.import('../src/pages/Login.tsx');
+const { default: RecuperarContrasena } = await jiti.import('../src/pages/RecuperarContrasena.tsx');
 const { default: InscripcionAspirante } = await jiti.import('../src/pages/InscripcionAspirante.tsx');
 const { default: SeguimientoInscripcion } = await jiti.import('../src/pages/SeguimientoInscripcion.tsx');
 const { default: PlanillaDocente } = await jiti.import('../src/pages/PlanillaDocente.tsx');
@@ -62,11 +63,30 @@ describe('Renderizado de páginas principales del Frontend', () => {
         globalThis.window.location.hash = '';
     });
 
-    it('renderiza la página de Login con campos de email y contraseña', () => {
+    it('renderiza la página de Login con campos de email, contraseña y enlace de recuperación', () => {
         const html = renderVista(React.createElement(Login), ['/login']);
         assert.match(html, /Iniciar sesión/);
         assert.match(html, /Email/);
         assert.match(html, /Contraseña/);
+        assert.match(html, /¿Olvidaste tu contraseña\?/);
+    });
+
+    it('renderiza la pantalla de recuperación y restablecimiento de contraseña', () => {
+        const htmlSolicitar = renderVista(
+            React.createElement(RecuperarContrasena),
+            ['/recuperar-contrasena'],
+        );
+        assert.match(htmlSolicitar, /Recuperar contraseña/);
+        assert.match(htmlSolicitar, /Enviar código de recuperación/);
+
+        const htmlRestablecer = renderVista(
+            React.createElement(RecuperarContrasena),
+            ['/restablecer-contrasena?email=admin@fenix.test&codigo=A7K3-9M2P'],
+        );
+        assert.match(htmlRestablecer, /Restablecer contraseña/);
+        assert.match(htmlRestablecer, /admin@fenix\.test/);
+        assert.match(htmlRestablecer, /A7K3-9M2P/);
+        assert.match(htmlRestablecer, /Cambiar contraseña/);
     });
 
     it('renderiza el formulario wizard de Preinscripción de Aspirante con los 3 pasos y carreras', () => {
