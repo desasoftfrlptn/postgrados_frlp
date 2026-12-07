@@ -8,6 +8,7 @@ on:
     branches: [ main, develop ]
   pull_request:
     branches: [ main, develop ]
+  workflow_dispatch:
 
 jobs:
   # ──────────────────────────────────────────
@@ -79,10 +80,10 @@ jobs:
           path: backend/coverage.xml
 
   # ──────────────────────────────────────────
-  # JOB 2: Frontend (React + TypeScript + ESLint + Vite Build)
+  # JOB 2: Frontend (React + TypeScript + ESLint + Tests + Vite Build)
   # ──────────────────────────────────────────
   frontend:
-    name: Frontend · Linting y Build de Producción
+    name: Frontend · Lint, Tests y Build de Producción
     runs-on: ubuntu-latest
 
     defaults:
