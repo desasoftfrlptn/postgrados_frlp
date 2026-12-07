@@ -11,6 +11,10 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 > Los cambios que están en `develop` pero no en un release van acá.
 
+### Testing y CI
+- Estrategia de tests documentada en `docs/ESTRATEGIA_DE_TESTS.md`
+- El CI se puede correr a mano desde la pestaña Actions (`workflow_dispatch`) y su estado se ve con un badge en el README
+
 ### Added
 - Estructura inicial del repositorio
 - Documentación base: SRS, PRD, BFD, Arquitectura, Cronograma
