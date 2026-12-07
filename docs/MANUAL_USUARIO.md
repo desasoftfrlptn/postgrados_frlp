@@ -59,13 +59,40 @@ Al iniciar el contenedor `backend`, su punto de entrada ejecuta automáticamente
 # Verificar estado de contenedores (db y backend deben figurar healthy)
 docker compose ps
 
-# Ejecutar suite de tests de backend (118 tests, cobertura ≥70%)
+# Ejecutar suite de tests de backend (123 tests, cobertura ≥70%)
 docker compose exec backend pytest --cov=src --cov-fail-under=70
 
-# Ejecutar lint, tests (21 pruebas) y build de frontend
+# Ejecutar lint, tests (22 pruebas) y build de frontend
 docker compose exec frontend pnpm run lint
 docker compose exec frontend pnpm test
 docker compose exec frontend pnpm run build
+```
+
+### Configuración de envío real de correos (SMTP)
+
+Por defecto en desarrollo/CI el sistema envía correos a **MailHog** (`http://localhost:8025`). Para que los correos lleguen a casillas reales externas (por ejemplo Gmail o correo institucional), edite su archivo local `.env` (excluido de Git) y reinicie `backend`:
+
+```dotenv
+# Ejemplo con Gmail (requiere verificación en 2 pasos + Contraseña de aplicación)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=tu-cuenta@gmail.com
+SMTP_PASSWORD=xxxx xxxx xxxx xxxx
+SMTP_STARTTLS=true
+SMTP_USE_SSL=false
+EMAIL_FROM=tu-cuenta@gmail.com
+FRONTEND_URL=http://localhost:3000
+```
+
+*(Si su proveedor utiliza SSL directo en puerto `465`, configure `SMTP_PORT=465`, `SMTP_STARTTLS=false` y `SMTP_USE_SSL=true`).*
+
+```bash
+# Aplicar cambios de .env y verificar envío real
+docker compose up -d backend
+docker compose exec backend python -m scripts.probar_smtp --destinatario destino@ejemplo.com
+
+# Opcional: crear un usuario administrativo con correo real
+docker compose exec backend python -m scripts.crear_usuario usuario@ejemplo.com COORDINADOR
 ```
 
 > **Nota para Windows 11 + Docker Desktop (WSL2):** si al abrir `http://localhost:3000` el navegador queda cargando indefinidamente por reenvío IPv6 (`[::1]`), configure `networkingMode=mirrored` en `%USERPROFILE%\.wslconfig` (sección `[wsl2]`), ejecute `wsl --shutdown` y reinicie Docker Desktop.
@@ -97,6 +124,20 @@ El sistema implementa control de acceso basado en roles (**RBAC**) con autentica
 Desde la barra superior, haga clic en **Iniciar sesión** (`/login`) e ingrese su email y contraseña institucional. Tras autenticarse, la barra superior habilita automáticamente los enlaces correspondientes a su rol (**Gestión de coordinación** o **Trabajos Finales (CPR)**).
 
 ![Inicio de sesión del personal](manual/capturas/03-login.png)
+
+### Recuperación de contraseña (`¿Olvidaste tu contraseña?`)
+
+Si un usuario del personal (`COORDINADOR`, `CPR` o `ADMIN`) olvida su contraseña:
+
+1. En `/login`, haga clic en **¿Olvidaste tu contraseña?** (accede a `/recuperar-contrasena`).
+2. Ingrese el correo electrónico de la cuenta y pulse **Enviar código de recuperación**. Por seguridad (prevención de enumeración de cuentas), el sistema siempre muestra una confirmación genérica, pero solo envía el correo si existe una cuenta activa asociada.
+
+![Solicitud de recuperación de contraseña](manual/capturas/03b-recuperar-contrasena.png)
+
+3. En su casilla recibirá un correo con un **botón/enlace directo** (`/restablecer-contrasena?email=...&codigo=...`) y un **código corto de un solo uso válido por 30 minutos**.
+4. Al abrir el enlace (o ingresar el código manualmente), defina y confirme la nueva contraseña (mínimo 8 caracteres incluyendo letras y números) y presione **Cambiar contraseña**. Al completarse, se invalidan el código y todas las sesiones previas activas.
+
+![Restablecimiento de contraseña con código y nueva clave](manual/capturas/03c-restablecer-contrasena.png)
 
 ---
 
@@ -251,11 +292,12 @@ Desde **Panel de Conducción** (`/coordinador/panel`), coordinación y direcció
 
 ## 8. Notificaciones por correo y tareas automáticas
 
-En el entorno de desarrollo, todos los correos emitidos por el backend se capturan en **MailHog** (`http://localhost:8025`) sin enviar emails reales al exterior:
+Los correos del sistema pueden entregarse a **casillas reales** configurando credenciales SMTP en `.env` (STARTTLS en puerto `587` o SSL en puerto `465`), o inspeccionarse localmente en **MailHog** (`http://localhost:8025`) con la configuración por defecto de desarrollo:
 
 | Evento / Tarea | Disparador | Destinatario | Contenido principal |
 |---|---|---|---|
-| **Confirmación de preinscripción** | Envío de formulario `/inscripcion` | Aspirante | Código corto de seguimiento y enlace a `/seguimiento` |
+| **Recuperación de contraseña** | Solicitud en `/recuperar-contrasena` (solo cuentas activas) | Usuario interno (`COORDINADOR`/`CPR`/`ADMIN`) | Enlace directo a `/restablecer-contrasena` y código de un solo uso válido por 30 min |
+| **Confirmación de preinscripción** | Envío de formulario `/inscripcion` | Aspirante | Enlace directo a `/seguimiento` y código corto de seguimiento |
 | **Legajo observado** | Transición `OBSERVAR` por coordinación | Aspirante | Motivo de la observación y código de corrección válido 72 hs |
 | **Legajo aprobado** | Transición `APROBAR` por coordinación | Aspirante | Número de legajo (`AA-001-NNN`) e instrucciones de matriculación |
 | **Vencimiento de reservas (30 días)** | Tarea diaria automática (03:00 hs) | Coordinadores activos | Listado de legajos vencidos tras 30 días en `Completado` |
