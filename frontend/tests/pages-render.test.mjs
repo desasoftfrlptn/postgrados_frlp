@@ -28,6 +28,8 @@ const { default: SeguimientoInscripcion } = await jiti.import('../src/pages/Segu
 const { default: PlanillaDocente } = await jiti.import('../src/pages/PlanillaDocente.tsx');
 const { default: TrabajosFinalesCPR } = await jiti.import('../src/pages/TrabajosFinalesCPR.tsx');
 const { default: GestionLegajos } = await jiti.import('../src/pages/GestionLegajos.tsx');
+const { default: GestionDocente } = await jiti.import('../src/pages/GestionDocente.tsx');
+const { default: PanelConduccion } = await jiti.import('../src/pages/PanelConduccion.tsx');
 const { default: SeguimientoGraduacion } = await jiti.import('../src/pages/SeguimientoGraduacion.tsx');
 
 function renderVista(element, initialEntries = ['/'], role = 'COORDINADOR') {
@@ -129,6 +131,24 @@ describe('Renderizado de páginas principales del Frontend', () => {
         assert.match(html, /Planes de seminarios por cohorte/);
         assert.match(html, /Coordinadores asignados por carrera \(Destinatarios de Alertas\)/);
         assert.match(html, /Alertas de Riesgo Académico \(Semáforo Rojo\)/);
+    });
+
+    it('renderiza Gestión Docente y Seminarios (MOD-B) con filtro por cohorte y alta de seminario', () => {
+        const html = renderVista(React.createElement(GestionDocente), ['/coordinador/gestion-docente']);
+        assert.match(html, /Gestión Docente y Seminarios/);
+        assert.match(html, /\+ Nuevo Seminario/);
+        assert.match(html, /Filtrar por Cohorte/);
+    });
+
+    it('renderiza el Panel de Conducción (MOD-D) con filtros, métricas globales y botón de exportación', () => {
+        const html = renderVista(React.createElement(PanelConduccion), ['/coordinador/panel']);
+        assert.match(html, /Panel de Conducción/);
+        assert.match(html, /Estadísticas y Reportes Académicos/);
+        assert.match(html, /Total Inscriptos/);
+        assert.match(html, /Tasa de Retención/);
+        assert.match(html, /En Riesgo \(Rojo\)/);
+        assert.match(html, /Desgranamiento/);
+        assert.match(html, /Exportar/);
     });
 });
 

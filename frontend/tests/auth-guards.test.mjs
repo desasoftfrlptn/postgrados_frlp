@@ -158,5 +158,72 @@ describe('Control de acceso por rol y layouts (RequireRole / MainLayout / Coordi
 
         assert.match(htmlCpr, /cpr@fenix\.test/);
         assert.match(htmlCpr, /Ir a Trabajos Finales \(CPR\)/);
+        assert.doesNotMatch(htmlCpr, /Ir al panel de coordinación/);
+    });
+
+    it('muestra acceso al panel de coordinación para COORDINADOR y ADMIN en AuthLanding', () => {
+        const htmlAdmin = renderConAuth(
+            React.createElement(AuthLanding),
+            {
+                session: {
+                    accessToken: 'tok',
+                    refreshToken: 'ref',
+                    expiresAt: Date.now() + 60_000,
+                    user: { id: '3', email: 'sistema@fenix.test', role: 'ADMIN' },
+                },
+            },
+            ['/acceso'],
+        );
+
+        assert.match(htmlAdmin, /sistema@fenix\.test/);
+        assert.match(htmlAdmin, /Ir al panel de coordinación/);
+        assert.doesNotMatch(htmlAdmin, /Ir a Trabajos Finales \(CPR\)/);
+    });
+
+    it('oculta enlaces internos en MainLayout cuando no hay sesión y muestra solo enlaces CPR al rol CPR', () => {
+        const htmlAnon = renderConAuth(
+            React.createElement(
+                Routes,
+                null,
+                React.createElement(
+                    Route,
+                    { element: React.createElement(MainLayout) },
+                    React.createElement(Route, { path: '/', element: React.createElement('div', null, 'Inicio') }),
+                ),
+            ),
+            { session: null },
+            ['/'],
+        );
+
+        assert.match(htmlAnon, /Iniciar sesión/);
+        assert.match(htmlAnon, /Formulario de inscripción/);
+        assert.match(htmlAnon, /Seguimiento de inscripción/);
+        assert.doesNotMatch(htmlAnon, /Gestión de coordinación/);
+        assert.doesNotMatch(htmlAnon, /Trabajos Finales \(CPR\)/);
+
+        const htmlCprNav = renderConAuth(
+            React.createElement(
+                Routes,
+                null,
+                React.createElement(
+                    Route,
+                    { element: React.createElement(MainLayout) },
+                    React.createElement(Route, { path: '/', element: React.createElement('div', null, 'Inicio') }),
+                ),
+            ),
+            {
+                session: {
+                    accessToken: 'tok',
+                    refreshToken: 'ref',
+                    expiresAt: Date.now() + 60_000,
+                    user: { id: '2', email: 'cpr@fenix.test', role: 'CPR' },
+                },
+            },
+            ['/'],
+        );
+
+        assert.match(htmlCprNav, /Trabajos Finales \(CPR\)/);
+        assert.match(htmlCprNav, /Cerrar sesión/);
+        assert.doesNotMatch(htmlCprNav, /Gestión de coordinación/);
     });
 });
