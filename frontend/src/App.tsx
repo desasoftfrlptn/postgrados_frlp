@@ -6,6 +6,7 @@ import CoordinadorLayout from './layouts/CoordinadorLayout';
 import RequireRole from './auth/RequireRole';
 import InscripcionAspirante from './pages/InscripcionAspirante';
 import Login from './pages/Login';
+import RecuperarContrasena from './pages/RecuperarContrasena';
 import AuthLanding from './pages/AuthLanding';
 import PanelConduccion from './pages/PanelConduccion';
 import GestionDocente from './pages/GestionDocente';
@@ -28,6 +29,8 @@ function App() {
           <Route path="/seguimiento" element={<SeguimientoInscripcion />} />
           <Route path="/docente/seminarios/:id" element={<PlanillaDocente />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/recuperar-contrasena" element={<RecuperarContrasena />} />
+          <Route path="/restablecer-contrasena" element={<RecuperarContrasena />} />
           <Route element={<RequireRole roles={['COORDINADOR', 'CPR', 'ADMIN']} />}>
             <Route path="/acceso" element={<AuthLanding />} />
           </Route>
