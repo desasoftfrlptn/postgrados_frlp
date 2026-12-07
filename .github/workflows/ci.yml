@@ -1,142 +1,176 @@
-# CI/CD Pipeline — Fenix Posgrado
-# Se ejecuta en: cada Push a develop/main, cada Pull Request a develop/main
-# Objetivo: Garantizar que el código que llega a las ramas principales no rompe nada
-
-name: CI Pipeline
+name: CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main, master, develop]
   pull_request:
-    branches: [ main, develop ]
+    branches: [main, master, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  # ──────────────────────────────────────────
-  # JOB 1: Calidad de código (Lint)
-  # ──────────────────────────────────────────
-  lint:
-    name: Linting y Formato
+  backend:
+    name: Backend - Python, PostgreSQL, Alembic, ClamAV, pytest
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+    timeout-minutes: 20
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: src/core/package-lock.json
-
-      - name: Instalar dependencias (Backend)
-        working-directory: src/core
-        run: npm ci
-
-      - name: Ejecutar ESLint (Backend)
-        working-directory: src/core
-        run: npm run lint
-
-      - name: Verificar formato (Prettier)
-        working-directory: src/core
-        run: npm run format:check
-
-      - name: Instalar dependencias (Frontend)
-        working-directory: src/frontend
-        run: npm ci
-
-      - name: Ejecutar ESLint (Frontend)
-        working-directory: src/frontend
-        run: npm run lint
-
-  # ──────────────────────────────────────────
-  # JOB 2: Tests con cobertura
-  # ──────────────────────────────────────────
-  test:
-    name: Tests Unitarios y Cobertura
-    runs-on: ubuntu-latest
-    needs: lint  # Solo corre si el lint pasa
-    
     services:
       postgres:
-        image: postgres:15-alpine
+        image: postgres:16
         env:
+          POSTGRES_DB: fenix_postgrado
           POSTGRES_USER: test_user
           POSTGRES_PASSWORD: test_password
-          POSTGRES_DB: fenix_test
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
         ports:
           - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user -d test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+      clamav:
+        image: clamav/clamav:stable
+        ports:
+          - 3310:3310
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      ENVIRONMENT: test
+      DATABASE_URL: postgresql://test_user:test_password@localhost:5432/fenix_postgrado
+      TEST_DATABASE_URL: postgresql://test_user:test_password@localhost:5432/fenix_postgrado_test
+      CLAMAV_HOST: localhost
+      CLAMAV_PORT: 3310
+      CLAMAV_TIMEOUT: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          node-version: '20'
+          python-version: "3.12"
 
-      - name: Instalar dependencias
-        working-directory: src/core
-        run: npm ci
-
-      - name: Ejecutar migraciones de test
-        working-directory: src/core
-        env:
-          DATABASE_URL: postgresql://test_user:test_password@localhost:5432/fenix_test
-        run: npm run db:migrate
-
-      - name: Ejecutar tests con cobertura
-        working-directory: src/core
-        env:
-          DATABASE_URL: postgresql://test_user:test_password@localhost:5432/fenix_test
-          JWT_SECRET: test-secret-for-ci
-          STORAGE_PATH: /tmp/fenix-test-storage
-        run: npm run test:coverage
-
-      - name: Verificar umbral de cobertura (≥70%)
-        working-directory: src/core
-        run: npm run test:coverage:check
-
-      - name: Subir reporte de cobertura
-        uses: actions/upload-artifact@v4
-        if: always()
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
-          name: coverage-report
-          path: src/core/coverage/
+          version: latest
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
 
-  # ──────────────────────────────────────────
-  # JOB 3: Build
-  # ──────────────────────────────────────────
-  build:
-    name: Build de Producción
+      - name: Install backend dependencies
+        run: uv sync --frozen
+
+      - name: Wait for ClamAV daemon
+        working-directory: .
+        run: |
+          python - <<'PY'
+          import socket
+          import time
+
+          host, port = "127.0.0.1", 3310
+          deadline = time.time() + 300
+          last_error = None
+          while time.time() < deadline:
+              try:
+                  with socket.create_connection((host, port), timeout=3) as sock:
+                      sock.sendall(b"PING\0")
+                      response = sock.recv(32)
+                      if b"PONG" in response:
+                          print("ClamAV daemon is ready")
+                          break
+                      last_error = RuntimeError(f"Unexpected ClamAV response: {response!r}")
+              except OSError as exc:
+                  last_error = exc
+              time.sleep(5)
+          else:
+              raise SystemExit(f"ClamAV did not become ready in time: {last_error}")
+          PY
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+    
+      - name: Create test database
+        run: |
+          PGPASSWORD=test_password psql \
+          -h localhost \
+          -U test_user \
+          -d fenix_postgrado \
+          -c "CREATE DATABASE fenix_postgrado_test;"
+      
+      - name: Run database migrations
+        run: DATABASE_URL="$TEST_DATABASE_URL" uv run alembic upgrade head
+
+
+      - name: Check migration consistency
+        run: DATABASE_URL="$TEST_DATABASE_URL" uv run alembic check
+
+      - name: Run pytest
+        run: uv run pytest -v
+
+  frontend:
+    name: Frontend - Node, React, checks, tests, build
     runs-on: ubuntu-latest
-    needs: test
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Build Backend
-        working-directory: src/core
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run lint (when script exists)
         run: |
-          npm ci
-          npm run build
+          if node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
+            pnpm lint
+          else
+            echo "No lint script defined; skipping."
+          fi
 
-      - name: Build Frontend
-        working-directory: src/frontend
-        env:
-          VITE_API_URL: https://fenix.example.com/api/v1
+      - name: Run typecheck (when script exists)
         run: |
-          npm ci
-          npm run build
+          if node -e "process.exit(require('./package.json').scripts?.typecheck ? 0 : 1)"; then
+            pnpm typecheck
+          elif node -e "process.exit(require('./package.json').scripts?.['type-check'] ? 0 : 1)"; then
+            pnpm type-check
+          else
+            echo "No typecheck/type-check script defined; skipping."
+          fi
 
-      - name: Verificar que el build no tiene warnings críticos
-        working-directory: src/frontend
-        run: echo "Build exitoso sin errores"
+      - name: Run frontend tests (when script exists)
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            pnpm test -- --run
+          else
+            echo "No test script defined; skipping."
+          fi
+
+      - name: Build frontend
+        run: pnpm build

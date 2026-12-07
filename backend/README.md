@@ -19,7 +19,7 @@ cd backend
 uv sync
 uv run alembic upgrade head # Aplicar migraciones
 uv run python -m scripts.seed # Corre seed.py para insertar datos de prueba
-uv run uvicorn app.main:app --reload --reload-exclude '.venv' --host 0.0.0.0 --port 8000
+uv run -m src.main
 ```
 
 | Variable | Configuración |
