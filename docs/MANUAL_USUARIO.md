@@ -420,20 +420,62 @@ Estas pruebas permiten comprobar que las validaciones de seguridad se apliquen a
 5. Usá **Descargar Excel** para obtener la planilla.
 
 
+
 ## 6. Gestión docente y notificaciones
 
-**Completar por Facundo Fernandes.**
+**Responsable del flujo documentado — Fernandes Facundo**
 
-| Parte del recorrido | Texto para completar |
+### 6.1. Consultar el seminario y cargar asistencia como docente
+
+1. Iniciá sesión con una cuenta docente (por ejemplo `docente.demo@ejemplo.com`) y entrá en **Seminarios**.
+2. En el listado aparecen **solo los seminarios que tenés asignados**. Podés filtrarlos con **Buscar por nombre**. Si intentás abrir un seminario de otro docente, el sistema rechaza el acceso.
+3. Seleccioná un seminario para abrir su planilla de asistencia, con un renglón por estudiante inscripto y una columna por clase programada.
+4. Las clases las programa Coordinación o Administración. En cada columna, cuando la clase ya pasó, indicá si **Se dictó** o **No se dictó**. No se puede confirmar como dictada una clase con fecha futura.
+5. En las clases dictadas, marcá a quienes estuvieron presentes. Cada cambio se guarda en el momento y aparece **Cambios guardados**. Si destildás a alguien, queda como ausente.
+6. La última columna muestra el porcentaje de asistencia de cada estudiante, calculado solo sobre las clases dictadas.
+7. Con **Descargar Excel** obtenés la planilla con apellido, nombre, email, carrera, una columna por clase dictada (P/A) y el porcentaje.
+
+| Situación | Respuesta del sistema |
 |---|---|
-| Consultar el seminario como docente | [Indicar cómo accede el docente a los seminarios que tiene asignados y qué puede consultar o registrar.] |
-| Recordatorio de notas | [Indicar cuándo llega el recordatorio, quién lo recibe y qué acción debe hacer al recibirlo.] |
-| Avisos de inscripción | [Indicar qué cambios de estado generan un correo y quién recibe cada aviso.] |
-| Vencimiento de la reserva | [Explicar cuándo vence una reserva y cómo se entera la persona que debe intervenir.] |
+| Marcar asistencia en una clase no confirmada como dictada | Se rechaza: primero hay que indicar que la clase se dictó. |
+| Confirmar como dictada una clase con fecha futura | Se rechaza. |
+| Programar dos clases el mismo día en el mismo seminario | Se rechaza por fecha repetida. |
+| Docente que intenta programar una clase | No tiene permiso: lo hace Coordinación o Administración. |
+| Docente que abre un seminario que no es suyo | No tiene permiso. |
 
-[Carga de asistencia](https://github.com/annaluzserena/postgrados_frlp/commit/c10699c) · [Recordatorio de notas](https://github.com/annaluzserena/postgrados_frlp/commit/b5cccc5) · [Vencimiento de reservas](https://github.com/annaluzserena/postgrados_frlp/commit/cfd6542)
+### 6.2. Recordatorio de carga de notas
 
+- El sistema revisa todos los días a las **09:00** los seminarios que tienen **fecha límite de notas** cargada.
+- Si faltan **48 horas o menos** para esa fecha y todavía hay estudiantes sin nota final, le manda un correo al **docente del seminario** con el nombre del seminario, cuántos estudiantes quedan sin nota, la fecha límite y un enlace a la planilla.
+- El aviso se repite cada día mientras se cumplan esas condiciones. Deja de enviarse cuando se cargan todas las notas o cuando pasa la fecha límite.
+- Al recibirlo, el docente debe entrar a la planilla del seminario y completar las notas antes del vencimiento.
 
+> La fecha límite de notas se indica al crear el seminario (ver capítulo 5). Si no se carga, no se envía recordatorio.
+
+### 6.3. Avisos por cambio de estado de la inscripción
+
+Cada vez que Coordinación cambia el estado de un legajo, el sistema le envía un correo a la **persona aspirante** (al email que cargó en la inscripción) en estos casos:
+
+| Nuevo estado | Asunto del correo | Qué incluye |
+|---|---|---|
+| **Pendiente** | Recibimos tu inscripción | Nombre, carrera y fecha. |
+| **Observado** | Tu legajo tiene observaciones | El comentario que escribió Coordinación indicando qué corregir. Al pasar un legajo a Observado, el comentario es obligatorio. |
+| **Completado** | ¡Tu inscripción fue aprobada! | Nombre, carrera y número de legajo asignado. |
+
+Los demás cambios de estado no envían correo. Si el servidor de correo falla, el cambio de estado igual queda guardado.
+
+> En el entorno de desarrollo los correos no salen a Internet: se pueden ver en **MailHog** (`http://localhost:8025`).
+
+> En la versión actual el alta crea el legajo en **Borrador**. El correo de **Pendiente** se envía recién cuando el legajo pasa a ese estado (ver la nota del capítulo 3).
+
+### 6.4. Vencimiento de la reserva de vacante
+
+- Cuando un legajo queda en **Completado**, la vacante queda reservada por **30 días corridos** para que se active la matrícula.
+- Todos los días a las **03:00** el sistema revisa los legajos en Completado. Si pasaron 30 días o más sin activar la matrícula, el legajo pasa automáticamente a **Vencido**.
+- Por cada legajo vencido, se envía un correo a **todos los usuarios de Coordinación**, con el nombre de la persona, la carrera, el número de legajo, la fecha en que quedó completado y la fecha de vencimiento.
+- El cambio queda registrado en la auditoría como realizado por el sistema.
+
+[Carga de asistencia](https://github.com/annaluzserena/postgrados_frlp/commit/c10699c) · [Recordatorio de notas](https://github.com/annaluzserena/postgrados_frlp/commit/72145f8) · [Avisos por cambio de estado](https://github.com/annaluzserena/postgrados_frlp/commit/459f2b3) · [Vencimiento de reservas](https://github.com/annaluzserena/postgrados_frlp/commit/0fb3b6a) · [Tareas diarias](https://github.com/annaluzserena/postgrados_frlp/commit/cfd6542)
 ## 7. Seguimiento de graduación
 
 **Completar por Belén Martí.**
@@ -451,7 +493,7 @@ Estas pruebas permiten comprobar que las validaciones de seguridad se apliquen a
 |---|---|
 | Nardulli  Ornela | [Pruebas de frontend del flujo de coordinación](#pruebas-de-frontend-del-flujo-de-coordinación). |
 | Anna Luz Serena | **Completar por Anna Luz Serena.** [Agregar enlace a la ejecución exitosa de CI con backend, PostgreSQL y pytest; indicar el resultado de las pruebas y agregar el enlace al tag/release final (`v1.0` o el nombre efectivamente publicado). Si corresponde, incluir también evidencia de que `docker compose up` inicia correctamente los servicios.] |
-| Facundo Fernandes | **Completar por Facundo Fernandes.** [Enlace a la prueba de integración con base de datos real.] |
+| Facundo Fernandes | [Pruebas de integración con PostgreSQL real](../backend/tests/integration/test_carga_academica_db.py): 5 casos de asistencia y planilla (flujo completo, upsert, reglas de clases, IDOR y permisos BR-007). Corren en el CI con `TEST_DATABASE_URL`. Ejecución local con base real: 375 passed. | 
 
 ### Pruebas de frontend del flujo de coordinación
 
