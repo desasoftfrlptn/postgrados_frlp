@@ -15,17 +15,171 @@ Este manual guía a aspirantes, estudiantes, docentes y personal de Coordinació
 
 ## 1. Instalación y acceso
 
-**Completar por Anna Luz Serena.**
+**Completado por Anna Luz Serena.**
 
-| Parte del recorrido | Texto para completar |
+### 1.1. Requisitos previos
+
+El sistema puede ejecutarse de dos maneras: mediante Docker Compose (opción recomendada para una puesta en marcha rápida y reproducible) o levantando cada componente localmente.
+
+Para la ejecución local se necesita:
+
+- **Python** y **uv**, para administrar el entorno y las dependencias del backend.
+- **Node.js** y **pnpm**, para instalar las dependencias y ejecutar el frontend.
+- **PostgreSQL**, como motor de base de datos.
+- **Git**, para obtener el código fuente.
+- **Docker y Docker Compose**, únicamente si se elige la modalidad de ejecución contenerizada.
+
+> **Importante:** utilizar las versiones indicadas en los archivos de configuración del repositorio. No publicar ni compartir el archivo `.env` ni sus credenciales; cada entorno debe configurar sus propias variables.
+
+### 1.2. Iniciar todo el sistema con Docker Compose (recomendado)
+
+1. Clonar el repositorio y abrir una terminal en el directorio raíz del proyecto.
+    ```bash
+    git clone git@github.com:annaluzserena/postgrados_frlp.git
+    ```
+2. Verificar que Docker Desktop (o el servicio Docker equivalente) esté iniciado.
+3. Crear el archivo `.env` a partir del ejemplo provisto (`.env.example`) y completar los valores correspondientes.
+    ```bash
+    cp .env.example .env
+    ```
+4. Ejecutar:
+
+   ```bash
+   docker compose up --build
+   ```
+
+   Si las imágenes ya están construidas y no se necesitan reconstruir, puede utilizarse `docker compose up`.
+
+5. Esperar a que los servicios terminen de iniciar. La primera ejecución puede demorar más porque Docker debe descargar o construir las imágenes y preparar los servicios.
+6. Abrir la aplicación en el navegador:
+
+   - **Frontend:** `http://localhost:5173`
+   - **Documentación interactiva de la API (entorno de desarrollo):** `http://localhost:8000/docs`
+   - **MailHog:** `http://localhost:8025`
+
+   **Pantalla de inicio del frontend en el puerto 5173**
+   ![Pantalla de inicio del frontend en el puerto 5173](pantallas/Pantalla_Inicio_Frontend.png)
+
+   **Pantalla de documentación autogenerada de la api en el puerto 8000**
+   ![Pantalla de documentación autogenerada de la api en el puerto 8000](pantallas/Pantalla_Documentación_API.png)
+
+   **Pantalla de MailHog en el puerto 8025**
+   ![Pantalla de MailHog en el puerto 8025](pantallas/Pantalla_MailHog.png)
+
+Para detener los servicios, volver a la terminal donde se ejecuta Docker Compose y presionar `Ctrl + C`. También puede utilizarse `docker compose down` desde otra terminal ubicada en la raíz del proyecto.
+
+> `docker compose down` detiene y elimina los contenedores, pero no elimina los volúmenes persistentes. No utilizar `docker compose down -v` salvo que se quiera borrar también la información persistida de la base de datos.
+
+### 1.3. Ejecución local sin Docker
+
+Esta modalidad requiere iniciar PostgreSQL por separado y ejecutar backend y frontend en terminales independientes.
+
+**Backend (FastAPI):**
+
+1. Abrir una terminal en el directorio `backend`.
+2. Instalar/sincronizar las dependencias declaradas por el proyecto:
+
+   ```bash
+   uv sync
+   ```
+
+3. Configurar las variables de entorno local en el archivo `.env`.
+4. Aplicar las migraciones de base de datos:
+
+   ```bash
+   uv run alembic upgrade head
+   ```
+
+5. Correr la seed con datos de prueba:
+
+   ```bash
+   uv run python -m scripts.seed
+   ```
+
+6. Iniciar la API:
+
+   ```bash
+   uv run -m src.main
+   ```
+
+**Frontend (React):**
+
+1. Abrir otra terminal en el directorio `frontend`.
+2. Instalar las dependencias:
+
+   ```bash
+   pnpm install
+   ```
+
+3. Iniciar el servidor de desarrollo:
+
+   ```bash
+   pnpm dev
+   ```
+
+4. Abrir en el navegador la dirección `http://localhost:5173`.
+
+### 1.4. Iniciar sesión
+
+1. Abrir la dirección del frontend indicada en el apartado anterior.
+2. En la pantalla inicial, completar los campos de Email y Contraseña con alguna de las credenciales de la seed. Por ejemplo: `coordinador.demo@ejemplo.com` y `CoordinadorDemo2026!`. Cambiar la palabra coordinador por el rol al que se quiera acceder, como cpr, estudiante, docente, admin.
+3. Presionar el botón `Ingresar`.
+4. Si los datos son válidos, el sistema redirige al panel correspondiente al rol de la cuenta.
+
+Si las credenciales son incorrectas, revisar los datos ingresados y volver a intentarlo. El sistema mostrará un mensaje de `Credenciales inválidas`.
+
+#### 1.4.1 Flujo alternativo - Recuperar contraseña
+
+1. Presionar el texto `¿Olvidaste tu contraseña?`.
+2. En la ventana emergente, completar el campo de Email con el correo electrónico que registraste.
+3. Presionar el botón `Enviar`.
+
+**Pantalla de recuperación de contraseña**
+![Pantalla de recuperación de contraseña](pantallas/Pantalla_Recuperar_Contraseña.png)
+
+> El aspirante que todavía no es estudiante no necesita una cuenta de usuario para iniciar la preinscripción: accede mediante el enlace de inscripción generado por Coordinación. La activación de una cuenta de estudiante se realiza posteriormente, cuando se habilita la matrícula y se comparte el enlace de activación correspondiente.
+> La recuperación de contraseña no se encuentra implementada en el backend.
+
+### 1.5. Acceso según el rol
+
+Las opciones disponibles dependen del rol asociado a la cuenta. La documentación funcional distingue, entre otros, los siguientes perfiles:
+
+| Rol | Acceso y responsabilidad general |
 |---|---|
-| Preparar el entorno | [Indicar qué instalar, cómo iniciar el sistema y en qué dirección se abre. Tomar como base la guía de instalación local.] |
-| Iniciar sesión | [Indicar cómo abrir el formulario, qué datos ingresar y qué pantalla aparece al entrar.] |
-| Acceso por roles | [Indicar qué opciones del menú corresponden a Coordinación, Administración, Docente, Estudiante y CPR.] |
-| Períodos de inscripción | [Mostrar dónde configurar las fechas y cómo reconocer un período vigente.] |
-| Cerrar sesión | [Indicar en qué parte de la pantalla está la opción.] |
+| **Coordinación** | Gestiona cohortes y períodos de inscripción, consulta y revisa legajos, administra el proceso de admisión y realiza las acciones habilitadas para la coordinación. |
+| **Administración (`ADMIN`)** | Accede a las funciones de administración y configuración del sistema que tenga habilitadas. |
+| **Docente** | Accede a los seminarios que tiene asignados y a las funciones académicas habilitadas para registrar o consultar información. No debe acceder a seminarios de otros docentes. |
+| **Estudiante** | Accede a la información propia, incluido **Mi legajo**, una vez activada su cuenta. |
+| **CPR** | Puede crear y modificar los datos de tesis/TFI que corresponden a la Comisión de Posgrado Regional. |
 
-[Guía de instalación local](../onboarding/SETUP_LOCAL.md) · [Implementación de períodos](https://github.com/annaluzserena/postgrados_frlp/commit/00d657e)
+
+### 1.6. Configurar y consultar los períodos de inscripción
+
+La apertura y el cierre de los períodos de inscripción son responsabilidad del usuario con permisos de **Coordinación**.
+
+1. Navegar hacia la sección principal `Panel`.
+2. Si hay un período activo, puede seleccionar `Cerrar período de inscripción` para cerrarlo. Apretar `Configurar nuevo período` para crear uno nuevo en la cohorte actual.
+3. Seleccionar la fecha de apertura y la fecha de cierre (opcional).
+4. Apretar el botón de `Guardar` para guardar los cambios, o `Cancelar`.
+
+Un período está vigente cuando la fecha y hora actuales se encuentran dentro del intervalo configurado y el período está habilitado/abierto. Si no existe un período vigente para la cohorte actual, al intentar ingresar por un enlace de inscripción se informa que la inscripción está cerrada, y cuál será la próxima apertura, si corresponde.
+
+**Sección de configuración de períodos de inscripción**
+![Sección de configuración de períodos de inscripción](pantallas/Control_De_Inscripción.png)
+
+**Ventana de configuración de un nuevo período**
+![Ventana de configuración de un nuevo período](pantallas/Ventana_Configurar_Periodo.png)
+
+### 1.7. Cerrar sesión
+
+Para salir de la cuenta, seleccionar `Cerrar sesión` en el panel lateral izquierdo en la parte inferior, o en las opciones de la sección de la derecha si es estudiante. Una vez finalizada la sesión, el sistema vuelve a la pantalla de login. Si se necesita ingresar nuevamente a una sección privada, será necesario iniciar sesión otra vez.
+
+**Ubicación del botón de cerrar sesión para usuarios con panel**
+![Ubicación del botón de cerrar sesión para usuarios con panel](pantallas/Cerrar_Sesion_Panel.png)
+
+**Ubicación del botón de cerrar sesión para estudiantes**
+![Ubicación del botón de cerrar sesión para estudiantes](pantallas/Cerrar_Sesion_Estudiante.png)
+
 
 ## 2. Cohortes e inscripciones
 
@@ -290,7 +444,7 @@ Estas pruebas permiten comprobar que las validaciones de seguridad se apliquen a
 | Responsable | Evidencia de cierre |
 |---|---|
 | Nardulli  Ornela | [Pruebas de frontend del flujo de coordinación](#pruebas-de-frontend-del-flujo-de-coordinación). |
-| Anna Luz Serena | **Completar por Anna Luz Serena.** [Enlace a una corrida exitosa con Python, PostgreSQL y pytest y al tag v1.0.] |
+| Anna Luz Serena | **Completar por Anna Luz Serena.** [Agregar enlace a la ejecución exitosa de CI con backend, PostgreSQL y pytest; indicar el resultado de las pruebas y agregar el enlace al tag/release final (`v1.0` o el nombre efectivamente publicado). Si corresponde, incluir también evidencia de que `docker compose up` inicia correctamente los servicios.] |
 | Facundo Fernandes | **Completar por Facundo Fernandes.** [Enlace a la prueba de integración con base de datos real.] |
 
 ### Pruebas de frontend del flujo de coordinación
