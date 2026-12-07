@@ -188,6 +188,58 @@ def test_cliente_smtp_usa_configuracion_compartida(
     assert mensajes_enviados == [mensaje]
 
 
+def test_cliente_smtp_soporta_ssl_directo_puerto_465(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mensajes_enviados: list[EmailMessage] = []
+
+    class ServidorSmtpSslFalso:
+        def __init__(
+            self,
+            servidor: str,
+            puerto: int,
+            *,
+            timeout: int,
+            context: object,
+        ) -> None:
+            assert servidor == "smtp.gmail.com"
+            assert puerto == 465
+            assert timeout == 10
+            assert context is not None
+
+        def __enter__(self) -> "ServidorSmtpSslFalso":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def login(self, usuario: str, contrasena: str) -> None:
+            assert usuario == "cuenta@gmail.com"
+            assert contrasena == "app-password"
+
+        def send_message(self, mensaje: EmailMessage) -> None:
+            mensajes_enviados.append(mensaje)
+
+    monkeypatch.setattr(
+        "src.shared.correo.cliente_smtp.smtplib.SMTP_SSL",
+        ServidorSmtpSslFalso,
+    )
+    monkeypatch.setattr(settings, "smtp_host", "smtp.gmail.com")
+    monkeypatch.setattr(settings, "smtp_port", 465)
+    monkeypatch.setattr(settings, "smtp_use_ssl", True)
+    monkeypatch.setattr(settings, "smtp_starttls", False)
+    monkeypatch.setattr(settings, "smtp_user", "cuenta@gmail.com")
+    monkeypatch.setattr(settings, "smtp_password", "app-password")
+    monkeypatch.setattr(settings, "email_from", "cuenta@gmail.com")
+    mensaje = EmailMessage()
+    mensaje["To"] = "usuario@example.test"
+
+    enviar_mensaje_correo(mensaje)
+
+    assert mensajes_enviados == [mensaje]
+    assert mensaje["From"] == "cuenta@gmail.com"
+
+
 def test_se_agregan_encabezados_de_seguridad() -> None:
     app = FastAPI()
     app.add_middleware(MiddlewareEncabezadosSeguridad)
