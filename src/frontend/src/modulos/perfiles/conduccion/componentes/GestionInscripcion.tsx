@@ -49,6 +49,7 @@ type Accion =
   | "APROBAR"
   | "RECHAZAR"
   | "MATRICULAR"
+  | "GRADUAR"
   | "DAR_BAJA";
 
 const accionesPorEstado: Record<
@@ -72,9 +73,11 @@ const accionesPorEstado: Record<
     { accion: "REVISAR", texto: "Reabrir revisión" },
   ],
   ACTIVO: [
+    { accion: "GRADUAR", texto: "Registrar graduación" },
     { accion: "DAR_BAJA", texto: "Dar de baja" },
   ],
   EN_RIESGO: [
+    { accion: "GRADUAR", texto: "Registrar graduación" },
     { accion: "DAR_BAJA", texto: "Dar de baja" },
   ],
 };
@@ -410,12 +413,14 @@ export default function GestionInscripcion({
 
   function solicitarAccion(accion: Accion) {
     if (
-      (accion === "RECHAZAR" || accion === "DAR_BAJA") &&
+      ["RECHAZAR", "DAR_BAJA", "GRADUAR"].includes(accion) &&
       !comentario.trim()
     ) {
       setMensaje("");
       setError(
-        accion === "RECHAZAR"
+        accion === "GRADUAR"
+          ? "Indicá el motivo o la referencia de aprobación de la graduación."
+          : accion === "RECHAZAR"
           ? "Indicá el motivo del rechazo."
           : "Indicá el motivo de la baja.",
       );
@@ -492,6 +497,7 @@ export default function GestionInscripcion({
   const bloqueado = guardando || cargando || !consultaValida;
 
   const titulosConfirmacion = {
+    GRADUAR: "¿Registrar graduación?",
     ELIMINAR: "¿Eliminar aspirante?",
     VERIFICAR: "¿Guardar verificación?",
     REVISAR: "¿Iniciar revisión?",
@@ -503,6 +509,7 @@ export default function GestionInscripcion({
   };
 
   const descripcionesConfirmacion = {
+    GRADUAR: "Confirmás que la graduación fue aprobada institucionalmente. Se registrarán el motivo, tu usuario y la fecha, y se notificará al estudiante.",
     ELIMINAR: "Se eliminará la inscripción. Esta acción no se puede deshacer.",
     VERIFICAR: "Se guardarán los datos de verificación del legajo.",
     REVISAR: "La inscripción pasará a estar en revisión.",
@@ -665,15 +672,18 @@ export default function GestionInscripcion({
               </fieldset>
             )}
 
-            {(accionesPorEstado[gestion.estado] ?? []).some(a => ["OBSERVAR", "RECHAZAR", "DAR_BAJA"].includes(a.accion)) && (
+            {(accionesPorEstado[gestion.estado] ?? []).some(a => ["OBSERVAR", "RECHAZAR", "DAR_BAJA", "GRADUAR"].includes(a.accion)) && (
             <div className="gestion-observaciones">
               <label htmlFor="observaciones-inscripcion">
-                Observaciones para el aspirante
+                {["ACTIVO", "EN_RIESGO"].includes(gestion.estado)
+                  ? "Motivo o referencia de la decisión académica"
+                  : "Observaciones para el aspirante"}
               </label>
 
               <p className="gestion-observaciones-ayuda">
-                Explicá qué debe corregir o completar el aspirante.
-                También podés seleccionar los documentos que debe modificar.
+                {["ACTIVO", "EN_RIESGO"].includes(gestion.estado)
+                  ? "Para registrar la graduación, indicá la resolución o el motivo de la aprobación institucional."
+                  : "Explicá qué debe corregir o completar el aspirante. También podés seleccionar los documentos que debe modificar."}
               </p>
 
               <textarea
@@ -688,7 +698,7 @@ export default function GestionInscripcion({
               />
 
               <small>
-                Estas observaciones serán visibles para el aspirante.
+                Estas observaciones serán visibles para la persona interesada.
               </small>
             </div>
 
@@ -932,6 +942,7 @@ export default function GestionInscripcion({
                         RECHAZAR: "Inscripción rechazada",
                         MATRICULAR: "Matrícula autorizada",
                         DAR_BAJA: "Baja registrada",
+                        GRADUAR: "Graduación registrada",
                       } as Record<string, string>)[evento.accion]
                         ?? evento.accion.replaceAll("_", " ")}
                     </strong>
