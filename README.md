@@ -65,9 +65,9 @@ Lee en este orden antes de escribir código:
 3. 📦 [`docs/PRD.md`](docs/PRD.md) — Detalle funcional con criterios de aceptación (Gherkin)
 4. 🏗️ [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) — Cómo estructurar el código
 5. 🗓️ [`docs/CRONOGRAMA.md`](docs/CRONOGRAMA.md) — Tu roadmap personal de las próximas 30 semanas
-6. 🚀 [`onboarding/Guia_KickOff.md`](docs/onboarding/GUIA_KICKOFF.md) — Qué entregar en la semana 3
+6. 🚀 [`onboarding/Guia_KickOff.md`](onboarding/Guia_KickOff.md) — Qué entregar en la semana 3
 7. 🔌 [`docs/DATA_MAPPING.md`](docs/DATA_MAPPING.md) — **Mapeo de datos Frontend ↔ Backend (FastAPI)**
-8. 📘 [`docs/MANUAL_DE_USUARIO.md`](docs/MANUAL_DE_USUARIO.md) — **Manual de usuario** por rol: aspirante, estudiante, coordinación, dirección, docente y CPR
+8. 📘 [`docs/MANUAL_DE_USUARIO.md`](docs/MANUAL_DE_USUARIO.md) — **Manual de usuario**: cómo levantar, usar y probar el sistema (Core y módulos B, C y D)
 9. 🧪 [`docs/ESTRATEGIA_DE_TESTS.md`](docs/ESTRATEGIA_DE_TESTS.md) — **Estrategia de tests**: qué se prueba, cómo correrlo y el CI
 ---
 
