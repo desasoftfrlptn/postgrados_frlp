@@ -65,10 +65,6 @@ export default function App() {
                 element={<Dashboard path="/notificaciones" />}
               />
 
-              <Route
-                path="riesgo"
-                element={<Dashboard path="/riesgo" />}
-              />
             </Route>
 
             <Route element={<RequireAuth roles={ROLES_CONSULTA_LEGAJOS} />}>
@@ -77,6 +73,7 @@ export default function App() {
 
             {/* ── Solo coordinación: el backend limita listar/exportar legajos a este rol ── */}
             <Route element={<RequireAuth roles={ROLES_COORDINACION} />}>
+              <Route path="riesgo" element={<Dashboard path="/riesgo" />} />
               <Route path="enlaces" element={<Dashboard path="/enlaces" />} />
               <Route
                 path="inscriptos/nuevo"
