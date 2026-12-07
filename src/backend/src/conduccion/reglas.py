@@ -18,6 +18,7 @@ class AccionLegajo(str, Enum):
     RECHAZAR = "RECHAZAR"
     MATRICULAR = "MATRICULAR"
     DAR_BAJA = "DAR_BAJA"
+    GRADUAR = "GRADUAR"
 
 class Semaforo(str, Enum):
     SIN_EVALUAR = "SIN_EVALUAR"
@@ -47,6 +48,10 @@ class ResultadoSemaforo:
     motivo: str
 
 TRANSICIONES = {
+    AccionLegajo.GRADUAR: {
+        "ACTIVO": "GRADUADO",
+        "EN_RIESGO": "GRADUADO",
+    },
     AccionLegajo.REVISAR: {
         "PENDIENTE": "EN_REVISION",
         "OBSERVADO": "EN_REVISION",
@@ -203,6 +208,11 @@ def validar_cambio_estado(
     ):
         raise ReglaNegocioError(
             "Debe indicar el motivo de la baja."
+        )
+
+    if accion == AccionLegajo.GRADUAR and comentario_limpio is None:
+        raise ReglaNegocioError(
+            "Debe indicar el motivo o la referencia de aprobación de la graduación."
         )
 
     if accion == AccionLegajo.APROBAR:

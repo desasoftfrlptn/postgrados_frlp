@@ -59,6 +59,7 @@ def generar_correo_observacion(
 
 
 ESTADOS_CORREO = {
+    "GRADUADO": ("Graduación registrada", "El Equipo de Conducción registró tu graduación."),
     "EN_REVISION": ("En revisión", "Estamos revisando tu inscripción."),
     "COMPLETADO": ("Aprobada", "Tu inscripción fue aprobada. Consultá los próximos pasos para matricularte."),
     "RECHAZADO": ("Rechazada", "Tu inscripción no fue aprobada."),
