@@ -1,6 +1,6 @@
 # ADR-008: Limitacion de solicitudes
 
-- **Estado:** Propuesto; requiere aprobacion del equipo
+- **Estado:** Implementado; requiere aprobacion del equipo
 - **Fecha:** 2026-11-16
 - **Autor:** Equipo de desarrollo (por completar)
 - **Revisores:** Pendiente
@@ -10,8 +10,8 @@
 El formulario publico de inscripcion puede recibir trafico automatizado. El
 SRS establece un maximo de 10 envios por direccion IP por hora. La
 implementacion incluye una dependencia reutilizable de ventana fija, un
-contador persistido en la base de datos y una respuesta HTTP 429; la
-dependencia aun debe conectarse a las rutas correspondientes.
+contador persistido en PostgreSQL y una respuesta HTTP 429. La dependencia esta
+conectada al formulario publico y a los endpoints sensibles de autenticacion.
 
 ## Opciones evaluadas
 
@@ -34,17 +34,23 @@ dependencia aun debe conectarse a las rutas correspondientes.
 - **Desventajas:** agrega infraestructura y operacion para el volumen previsto
   del MVP.
 
-## Decision propuesta
+## Decision implementada
 
-Proponemos usar el contador compartido en PostgreSQL con ventana fija para el
-MVP. Para `POST /api/v1/legajos`, el limite objetivo es **10 solicitudes
-por IP en una hora**, de acuerdo con NFR-S06. La dependencia debe responder con
-HTTP 429 y `Retry-After` cuando se exceda el limite.
+Uso un contador compartido en PostgreSQL con ventana fija para el MVP. Para
+`POST /api/v1/legajos`, el limite implementado es **10 solicitudes por IP en una
+hora**, de acuerdo con NFR-S06. Al exceder el limite, la dependencia responde
+con HTTP 429 y `Retry-After`.
 
 La clave persistida se guarda como hash y debe incluir el alcance de la ruta.
-La limpieza de ventanas vencidas debe ejecutarse mediante una tarea operativa
-definida; el repositorio incluye la funcion de limpieza pero no programa su
-ejecucion automaticamente.
+Cada endpoint usa un alcance distinto para evitar que sus contadores interfieran
+entre si. Ademas del formulario, el control protege:
+
+- `POST /api/v1/auth/login`: 10 intentos por minuto;
+- `POST /api/v1/auth/recuperar-contrasena`: 5 solicitudes por hora;
+- `POST /api/v1/auth/restablecer-contrasena`: 5 intentos por hora.
+
+Los limites de autenticacion son configurables. La limpieza de ventanas vencidas
+se ejecuta diariamente junto con la tarea de mantenimiento de reservas.
 
 ## Consecuencias
 
@@ -64,16 +70,22 @@ ejecucion automaticamente.
 
 | Riesgo | Mitigacion |
 |---|---|
-| Limite no aplicado a la ruta publica | Conectar explicitamente la dependencia y probar el umbral y la respuesta 429 |
+| Limite no aplicado a una ruta sensible | Conectar explicitamente la dependencia y probar el umbral y la respuesta 429 |
 | IP de origen incorrecta tras un proxy | Confiar cabeceras de proxy solo desde proxies configurados y de confianza |
-| Acumulacion de contadores vencidos | Programar y monitorear la limpieza |
+| Acumulacion de contadores vencidos | Ejecutar la limpieza diaria y monitorear su resultado |
 | Cambio de ventana permite trafico en rafaga | Evaluar ventana deslizante si el riesgo o volumen lo requieren |
 
 ## Pendientes de implementacion
 
-Aplicar el limite de 10 por hora al endpoint publico y verificar como se obtiene
-la IP real en cada entorno. La existencia del helper no implica que la ruta ya
-este protegida por este control.
+Hacer configurable el limite del formulario publico y verificar como se obtiene
+la IP real en cada entorno de despliegue. Debo configurar proxies de confianza y
+monitorear la cantidad de respuestas 429 y de contadores eliminados.
+
+## Verificacion
+
+Pruebo el umbral y la respuesta HTTP 429 de los endpoints con SQLite. En
+PostgreSQL verifico la actualizacion atomica del contador con
+`ON CONFLICT DO UPDATE` bajo concurrencia.
 
 ## Revision
 
