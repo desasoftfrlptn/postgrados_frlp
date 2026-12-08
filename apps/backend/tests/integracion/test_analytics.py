@@ -1,4 +1,32 @@
 """API del Módulo D: dashboard, filtro por tipo de carrera y exportación a Excel."""
+from io import BytesIO
+from openpyxl import load_workbook
+
+
+async def test_dashboard_sin_token_da_401(cliente, oferta):
+    assert (await cliente.get("/analytics/dashboard")).status_code == 401
+    assert (await cliente.get("/analytics/exportar")).status_code == 401
+
+
+async def test_metricas_de_cohorte_inexistente_da_404(cliente, cabeceras, oferta):
+    r = await cliente.get("/analytics/cohortes/no-existe", headers=cabeceras["DIRECCION"])
+    assert r.status_code == 404
+
+
+async def test_metricas_de_una_cohorte(cliente, cabeceras, oferta, inscribir):
+    await inscribir(dni="33000001", activo=True)
+    cohortes = (await cliente.get("/cohortes")).json()
+    r = await cliente.get(f"/analytics/cohortes/{cohortes[0]['id']}", headers=cabeceras["COORDINADOR"])
+    assert r.status_code == 200, r.text
+    assert r.json()["cohorte_id"] == cohortes[0]["id"]
+
+
+async def test_excel_tiene_las_tres_hojas_y_el_filtro(cliente, cabeceras, oferta):
+    r = await cliente.get("/analytics/exportar?tipo_carrera=Maestria", headers=cabeceras["DIRECCION"])
+    libro = load_workbook(BytesIO(r.content))
+    assert libro.sheetnames == ["Resumen", "Cohortes", "Metadatos"]
+    valores = {fila[0].value: fila[1].value for fila in libro["Metadatos"].iter_rows(min_row=2)}
+    assert valores["Filtros aplicados"] == "Tipo de carrera: Maestria"
 
 
 async def legajo_activo(cliente, cabeceras, inscribir, **kwargs):
