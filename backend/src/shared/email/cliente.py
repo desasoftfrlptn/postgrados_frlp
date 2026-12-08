@@ -24,6 +24,9 @@ SMTP_HOST = os.getenv("SMTP_HOST", "localhost")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "1025"))
 SMTP_USER = os.getenv("SMTP_USER") or None          # vacío en desarrollo
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD") or None  # vacío en desarrollo
+SMTP_SECURITY = os.getenv("SMTP_SECURITY", "auto").strip().lower()
+if SMTP_SECURITY not in {"auto", "plain", "starttls", "tls"}:
+    raise ValueError("SMTP_SECURITY debe ser auto, plain, starttls o tls")
 EMAIL_FROM = os.getenv("EMAIL_FROM", "noreply@posgrado.frlp.utn.edu.ar")
 LOGO_URL = os.getenv("EMAIL_LOGO_URL", "")          # va en el encabezado de todas las plantillas
 
@@ -73,4 +76,12 @@ async def enviar_email(destinatario: str, asunto: str, plantilla: str, datos: di
         port=SMTP_PORT,
         username=SMTP_USER,
         password=SMTP_PASSWORD,
+        start_tls={
+            "auto": None,
+            "plain": False,
+            "starttls": True,
+            "tls": False,
+        }[SMTP_SECURITY],
+        use_tls=SMTP_SECURITY == "tls",
+        timeout=10,
     )

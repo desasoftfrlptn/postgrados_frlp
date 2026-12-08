@@ -4,6 +4,7 @@ from uuid import uuid4
 from unittest.mock import AsyncMock
 import pytest
 from src.inscripcion.application.service import LegajoService
+from src.inscripcion.application.notificaciones import NotificadorLegajo
 from src.inscripcion.domain.exceptions import *
 
 class FakeLegajoRepo:
@@ -47,6 +48,28 @@ class FakeLegajoRepo:
 
 @pytest.fixture
 def repo(): return FakeLegajoRepo()
+
+
+async def test_enviar_solicitud_notifica_al_aspirante_despues_de_guardar(repo, datos_legajo):
+    repo.legajo = await repo.crear({**datos_legajo, "estado": "BORRADOR"})
+
+    guardado_al_enviar = []
+
+    async def enviar(*_):
+        guardado_al_enviar.append(repo.guardar.await_count)
+
+    transporte = AsyncMock(side_effect=enviar)
+    service = LegajoService(repo, NotificadorLegajo(transporte))
+    legajo, _ = await service.cambiar_estado(
+        repo.legajo.id, nuevo_estado="PENDIENTE", comentario=None,
+        usuario_email="coordinador@example.com", usuario_rol="COORDINADOR",
+    )
+
+    assert legajo.estado == "PENDIENTE"
+    transporte.assert_awaited_once()
+    assert transporte.call_args.args[0] == repo.legajo.email
+    assert transporte.call_args.args[2] == "pendiente.html"
+    assert guardado_al_enviar == [1]
 
 @pytest.fixture
 def datos_legajo(repo):
