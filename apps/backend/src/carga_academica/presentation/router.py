@@ -31,8 +31,17 @@ from src.carga_academica.presentation.schemas import (
     SeminarioCrear,
     SeminarioResponse,
 )
+from src.inscripcion.infrastructure.email_notifier import NotificadorEmail
 from src.inscripcion.infrastructure.pg_repository import PostgresLegajoRepository
+from src.inscripcion.presentation.dependencias import get_notificador
 from src.oferta_academica.infrastructure.pg_repository import PostgresCarreraRepository
+from src.seguimiento_graduacion.application.gestionar_trabajos_finales import graduar_con_trabajo_final
+from src.seguimiento_graduacion.application.recalcular_semaforos import recalcular_legajo
+from src.seguimiento_graduacion.domain.trabajo_final import LegajoNoActivo
+from src.seguimiento_graduacion.infrastructure.pg_repository import (
+    PostgresSeguimientoRepository,
+    PostgresTrabajoFinalRepository,
+)
 from src.shared.auth.dependencies import require_role
 from src.shared.database.connection import get_db
 
@@ -86,6 +95,8 @@ async def api_listar_seminarios(
     # El docente siempre consulta los suyos: no puede ver los de otros
     if usuario.get("rol") == "DOCENTE":
         docente_email = usuario.get("email")
+    if docente_email is not None:
+        docente_email = docente_email.strip().lower() or None
     seminarios = await listar_seminarios(
         PostgresSeminarioRepository(db),
         carrera_id=carrera_id, solo_obligatorios=solo_obligatorios, docente_email=docente_email,
@@ -236,14 +247,28 @@ async def api_registrar_notas(
         datos: NotasFinales,
         db: AsyncSession = Depends(get_db, scope="function"),
         usuario: dict = Depends(puede_cargar_notas),
+        notificador: NotificadorEmail = Depends(get_notificador),
 ):
     repo = PostgresSeminarioRepository(db)
+    repo_seguimiento = PostgresSeguimientoRepository(db)
+    repo_trabajos = PostgresTrabajoFinalRepository(db)
+    repo_legajos = PostgresLegajoRepository(db)
     try:
         await _seminario_gestionable(seminario_id, usuario, db)
         resultados = [
             await registrar_nota_final(n.legajo_id, seminario_id, n.nota, repo)
             for n in datos.notas
         ]
+        # Actualiza semáforo (y graduación automática si ya tenía TFI aprobado por CPR)
+        for legajo_id in dict.fromkeys(r.legajo_id for r in resultados):
+            graduado = await graduar_con_trabajo_final(
+                legajo_id, repo_trabajos, repo, repo_legajos, usuario["email"], notificador
+            )
+            if graduado is None:
+                try:
+                    await recalcular_legajo(repo_seguimiento, legajo_id)
+                except LegajoNoActivo:
+                    pass
     except (SeminarioNoEncontrado, InscripcionSeminarioNoEncontrada) as exc:
         raise _error_dominio(exc)
     except ReglaAcademicaViolada as exc:

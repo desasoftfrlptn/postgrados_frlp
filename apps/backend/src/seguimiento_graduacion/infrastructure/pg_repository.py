@@ -144,6 +144,7 @@ class PostgresSeguimientoRepository(SeguimientoRepository):
             tiene_tfi_registrado=trabajo is not None,
             tiene_director_asignado=bool(trabajo and trabajo.director_nombre),
             tiene_fecha_cpr=bool(trabajo and trabajo.fecha_aprobacion_cpr),
+            estado=legajo.estado,
         )
 
     async def legajos_activos_ids(self) -> list[str]:

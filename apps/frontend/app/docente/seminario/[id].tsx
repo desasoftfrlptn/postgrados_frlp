@@ -65,9 +65,17 @@ export default function SeminarioDocenteScreen() {
     }, [id]);
 
     async function guardar() {
-        const cargadas = estudiantes
-            .map((f) => ({legajo_id: f.legajo_id, nota: Number(notas[f.legajo_id])}))
-            .filter((n) => notas[n.legajo_id] !== "" && Number.isFinite(n.nota));
+        const cargadas: {legajo_id: string; nota: number}[] = [];
+        for (const f of estudiantes) {
+            const texto = (notas[f.legajo_id] ?? "").trim();
+            if (!texto) continue;
+            const nota = Number(texto.replace(",", "."));
+            if (!Number.isFinite(nota) || nota < 1 || nota > 10 || Math.round(nota * 10) !== nota * 10) {
+                setError(`La nota de ${f.apellido}, ${f.nombre} debe estar entre 1 y 10 con hasta un decimal.`);
+                return;
+            }
+            cargadas.push({legajo_id: f.legajo_id, nota});
+        }
         if (cargadas.length === 0) {
             setError("Ingresá al menos una nota.");
             return;

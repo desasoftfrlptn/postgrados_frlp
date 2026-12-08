@@ -44,6 +44,8 @@ class Seminario:
     def __post_init__(self) -> None:
         self.nombre = self.nombre.strip()
         self.codigo = self.codigo.strip().upper()
+        if self.docente_email is not None:
+            self.docente_email = self.docente_email.strip().lower() or None
         if not self.nombre or not self.codigo:
             raise ReglaAcademicaViolada("El nombre y el código del seminario son obligatorios")
         if self.horas_catedra < 0:

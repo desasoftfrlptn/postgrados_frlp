@@ -285,3 +285,40 @@ async def test_email_del_docente_se_valida_y_se_guarda_en_minusculas(cliente, ca
     # Y el docente lo ve en su portal
     codigos = [s["codigo"] for s in (await cliente.get("/seminarios/", headers=cabeceras["DOCENTE"])).json()]
     assert "ETI-09" in codigos
+
+
+async def test_cargar_nota_recalcula_semaforo_y_uuid_invalido_da_404(cliente, cabeceras, oferta, inscribir):
+    from sqlalchemy import text
+    from src.shared.database.connection import engine
+
+    seminario = await _crear_seminario(cliente, cabeceras, oferta["carreras"][0], codigo="SEM-ACT")
+    token, legajo_id = await inscribir(activo=True)
+    await cliente.post(
+        f"/seminarios/{seminario['id']}/estudiantes",
+        json={"legajo_id": legajo_id}, headers=cabeceras["COORDINADOR"],
+    )
+    async with engine.begin() as conexion:
+        await conexion.execute(
+            text("UPDATE legajos SET fecha_activacion = now() - interval '900 days' WHERE id = :id"),
+            {"id": legajo_id},
+        )
+    r = await cliente.get(f"/legajos/{legajo_id}/semaforo", headers=cabeceras["COORDINADOR"])
+    assert r.status_code == 200 and r.json()["semaforo"] == "ROJO"
+
+    # Al aprobar el único seminario obligatorio, el semáforo almacenado pasa a AMARILLO/VERDE sin esperar al job
+    r = await cliente.patch(
+        f"/seminarios/{seminario['id']}/notas",
+        json={"notas": [{"legajo_id": legajo_id, "nota": 8}]},
+        headers=cabeceras["DOCENTE"],
+    )
+    assert r.status_code == 200, r.text
+    avance = (await cliente.get(f"/inscripciones/{token}/avance")).json()
+    assert avance["semaforo"] != "ROJO"
+
+    # Un legajo_id con formato inválido no debe dar 500
+    r = await cliente.patch(
+        f"/seminarios/{seminario['id']}/notas",
+        json={"notas": [{"legajo_id": "no-es-uuid", "nota": 8}]},
+        headers=cabeceras["DOCENTE"],
+    )
+    assert r.status_code == 404

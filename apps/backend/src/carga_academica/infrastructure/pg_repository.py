@@ -111,10 +111,17 @@ class PostgresSeminarioRepository(SeminarioRepository):
             self, legajo_id: str, seminario_id: str, nota: float
     ) -> InscripcionSeminario:
         validar_nota(nota)
+        try:
+            legajo_uuid = _a_uuid(legajo_id)
+            seminario_uuid = _a_uuid(seminario_id)
+        except ValueError:
+            raise InscripcionSeminarioNoEncontrada(
+                f"El legajo {legajo_id} no está inscripto al seminario {seminario_id}"
+            )
         result = await self._session.execute(
             select(InscripcionSeminarioModel)
-            .where(InscripcionSeminarioModel.legajo_id == _a_uuid(legajo_id))
-            .where(InscripcionSeminarioModel.seminario_id == _a_uuid(seminario_id))
+            .where(InscripcionSeminarioModel.legajo_id == legajo_uuid)
+            .where(InscripcionSeminarioModel.seminario_id == seminario_uuid)
         )
         modelo = result.scalar_one_or_none()
         if modelo is None:

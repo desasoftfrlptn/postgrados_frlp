@@ -5,6 +5,7 @@ from typing import Optional
 
 from ..domain.repo import FilaSeguimiento, SeguimientoRepository
 from ..domain.semaforo import DURACION_DIAS, DatosSemaforo, calcular_semaforo
+from ..domain.trabajo_final import LegajoNoActivo
 
 
 class LegajoSinDatosAcademicos(LookupError):
@@ -44,12 +45,20 @@ def _motivo_y_dias(datos: DatosSemaforo) -> tuple[str, int]:
     return motivos.get(datos.tipo_carrera, "cruzó el umbral de riesgo de su carrera"), restantes
 
 
+def _exigir_activo(datos: Optional[DatosSemaforo], legajo_id: str) -> DatosSemaforo:
+    if datos is None:
+        raise LegajoSinDatosAcademicos(f"No existe el legajo {legajo_id}")
+    if datos.estado != "ACTIVO":
+        raise LegajoNoActivo(
+            f"El semáforo solo aplica a legajos ACTIVO (el legajo está {datos.estado})."
+        )
+    return datos
+
+
 async def recalcular_legajo(
         repo: SeguimientoRepository, legajo_id: str, hoy: Optional[date] = None
 ) -> FilaSeguimiento:
-    datos = await repo.datos_de_legajo(legajo_id)
-    if datos is None:
-        raise LegajoSinDatosAcademicos(f"No existe el legajo {legajo_id}")
+    datos = _exigir_activo(await repo.datos_de_legajo(legajo_id), legajo_id)
     if hoy is not None:
         datos.hoy = hoy
     estado = calcular_semaforo(datos)
@@ -97,8 +106,7 @@ async def marcar_verde_manual(
         repo: SeguimientoRepository, legajo_id: str
 ) -> FilaSeguimiento:
     """BR-008: el coordinador fija VERDE; el recálculo automático no lo pisa."""
-    if await repo.datos_de_legajo(legajo_id) is None:
-        raise LegajoSinDatosAcademicos(f"No existe el legajo {legajo_id}")
+    _exigir_activo(await repo.datos_de_legajo(legajo_id), legajo_id)
     await repo.marcar_verde_manual(legajo_id, datetime.now())
     fila = await repo.obtener_fila(legajo_id)
     if fila is None:
@@ -110,8 +118,7 @@ async def restaurar_semaforo_automatico(
         repo: SeguimientoRepository, legajo_id: str
 ) -> FilaSeguimiento:
     """Vuelve a dejar que el algoritmo calcule el color del legajo (BR-008)."""
-    if await repo.datos_de_legajo(legajo_id) is None:
-        raise LegajoSinDatosAcademicos(f"No existe el legajo {legajo_id}")
+    _exigir_activo(await repo.datos_de_legajo(legajo_id), legajo_id)
     await repo.limpiar_semaforo_manual(legajo_id, datetime.now())
     return await recalcular_legajo(repo, legajo_id)
 

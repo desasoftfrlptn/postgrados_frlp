@@ -8,12 +8,12 @@ from src.inscripcion.domain.entities import EstadoLegajo
 from src.seguimiento_graduacion.application.gestionar_graduacion import puede_graduarse
 from src.seguimiento_graduacion.application.gestionar_trabajos_finales import editar_trabajo_final
 from src.seguimiento_graduacion.application.recalcular_semaforos import (
-    _motivo_y_dias, recalcular_semaforos, restaurar_semaforo_automatico,
+    _motivo_y_dias, marcar_verde_manual, recalcular_legajo, recalcular_semaforos, restaurar_semaforo_automatico,
 )
 from src.seguimiento_graduacion.domain.repo import FilaSeguimiento
 from src.seguimiento_graduacion.domain.semaforo import DatosSemaforo, EstadoSemaforo, calcular_semaforo
 from src.seguimiento_graduacion.domain.trabajo_final import (
-    ReglaTrabajoFinalViolada, TipoTrabajoFinal, TrabajoFinal,
+    LegajoNoActivo, ReglaTrabajoFinalViolada, TipoTrabajoFinal, TrabajoFinal,
 )
 
 INICIO = date(2026, 4, 1)
@@ -179,3 +179,40 @@ async def test_editar_trabajo_final_puede_quitar_la_fecha_cpr():
     repo = RepoTrabajosFalso(trabajo)
     actualizado = await editar_trabajo_final("t1", repo, limpiar_fecha_cpr=True)
     assert actualizado.fecha_aprobacion_cpr is None
+
+
+async def test_semaforo_individual_rechaza_legajos_no_activos():
+    repo = RepoSeguimientoFalso(
+        {"graduado": _datos("Maestria", 900, estado="GRADUADO")},
+        {"graduado": _fila("graduado", "VERDE")},
+    )
+    with pytest.raises(LegajoNoActivo):
+        await recalcular_legajo(repo, "graduado")
+    with pytest.raises(LegajoNoActivo):
+        await marcar_verde_manual(repo, "graduado")
+    with pytest.raises(LegajoNoActivo):
+        await restaurar_semaforo_automatico(repo, "graduado")
+
+
+async def test_editar_trabajo_final_limpia_opcionales_y_espacios():
+    class RepoTrabajosFalso:
+        def __init__(self, trabajo):
+            self.trabajo = trabajo
+
+        async def obtener_por_id(self, trabajo_id):
+            return self.trabajo
+
+        async def actualizar(self, trabajo):
+            return trabajo
+
+    trabajo = TrabajoFinal(
+        id="t1", legajo_id="l1", tipo=TipoTrabajoFinal.TFI,
+        titulo="Trabajo de prueba", director_nombre="Ana", director_email="  ana@mail.com  ",
+        codirector_nombre="Luis", numero_resolucion="RES-01",
+    )
+    assert trabajo.director_email == "ana@mail.com"
+    actualizado = await editar_trabajo_final(
+        "t1", RepoTrabajosFalso(trabajo), codirector_nombre="", numero_resolucion=""
+    )
+    assert actualizado.codirector_nombre is None
+    assert actualizado.numero_resolucion is None

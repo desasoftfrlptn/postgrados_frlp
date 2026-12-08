@@ -84,6 +84,37 @@ Los módulos B, C y D viven en `apps/backend/src/{carga_academica,seguimiento_gr
 
 ---
 
+## Correcciones recientes (Frontend y Módulos B y C)
+
+### Qué se corrigió y por qué
+
+#### Frontend (`apps/frontend/`)
+- **Alta y edición de TFI/Tesis (`app/cpr/trabajo-final/[legajoId].tsx`)**: al crear o editar se guarda la respuesta en `actual`, se sincroniza el formulario con lo persistido, se reinicia `limpiarFecha` y se valida el formato `AAAA-MM-DD` de `fecha_aprobacion_cpr`. *Por qué:* tras dar de alta un TFI, `actual` seguía en `null` y un segundo clic en *Guardar* volvía a llamar al `POST` fallando con `422`; además, al limpiar la fecha CPR, el campo mantenía el valor anterior en pantalla.
+- **Seminarios en Conducción (`app/conduccion/seminarios.tsx`)**: se corrigió el estado activo del chip *"Todas"* (`!filtro.carrera_id && !filtro.solo_obligatorios`), se agregaron chips de filtro por carrera combinables con *"Solo obligatorios"* y se validan `nombre`, `codigo`, `horas_catedra` (entero ≥ 0) y `docente_email` antes de enviar. *Por qué:* *"Todas"* quedaba marcado junto con *"Solo obligatorios"*, los filtros por carrera no estaban renderizados y un campo numérico vacío enviaba `NaN`/`null`.
+- **Carga de notas docentes (`app/docente/seminario/[id].tsx`)**: en `guardar()` se recortan espacios, se normaliza `,` a `.` y se exige que cada nota cargada esté entre `1` y `10` con hasta un decimal, mostrando el error por estudiante. *Por qué:* espacios en blanco pasaban como `0` y valores como `"8,5"` se descartaban en silencio del lote.
+- **Detalle de legajo (`app/conduccion/legajo/[id].tsx`)**: al recargar se limpian `semaforo` y `trabajoFinal`, y solo se consulta `semaforoDeLegajo(id)` cuando el legajo está `ACTIVO`. *Por qué:* evitaba datos obsoletos al dar de baja y evitaba recalcular o mostrar acciones del semáforo sobre legajos ya `GRADUADO`.
+- **Semáforo (`app/conduccion/semaforo.tsx`)**: se agregó mensaje de estado vacío cuando ningún legajo coincide con el filtro de color seleccionado. *Por qué:* antes no se mostraba ningún aviso al filtrar por un color sin resultados.
+- **Mi Avance (`app/alumno/miAvance.tsx`)**: el enlace *"Ir al inicio"* cuando falta token apunta a `/` (en lugar de `/login`) y `fecha_aprobacion_cpr` se formatea con `isoAFecha()`. *Por qué:* `/login` es para personal de posgrado y el resto de la app muestra fechas en `DD/MM/AAAA`.
+
+#### Módulo B — Carga Académica (`apps/backend/src/carga_academica/`)
+- **Semáforo y graduación al cargar notas (`presentation/router.py`)**: `PATCH /seminarios/{seminario_id}/notas` evalúa `graduar_con_trabajo_final` para cada legajo afectado y, si sigue `ACTIVO`, ejecuta `recalcular_legajo` (respetando `semaforo_manual`). *Por qué:* el portal docente informaba que el semáforo ya estaba actualizado, pero no se recalculaba hasta las 2:00 AM ni graduaba si el TFI ya tenía fecha CPR previa.
+- **Normalización de email docente y UUID inválido (`domain/entities.py`, `infrastructure/pg_repository.py`, `presentation/router.py`)**: `Seminario.__post_init__` y `api_listar_seminarios` normalizan `docente_email` (`strip().lower()`) y `registrar_nota_final` convierte un `legajo_id` no UUID en `InscripcionSeminarioNoEncontrada` (`404`). *Por qué:* evita fallos por mayúsculas/espacios al filtrar y evita un error `500` ante IDs mal formados.
+
+#### Módulo C — Seguimiento de Graduación (`apps/backend/src/seguimiento_graduacion/`)
+- **Semáforo solo para legajos `ACTIVO` (`domain/semaforo.py`, `infrastructure/pg_repository.py`, `application/recalcular_semaforos.py`)**: `DatosSemaforo` incorpora `estado` y `recalcular_legajo`, `marcar_verde_manual` y `restaurar_semaforo_automatico` rechazan legajos no activos con `LegajoNoActivo` (`422`). *Por qué:* impide mutar el semáforo de legajos `GRADUADO`, `BAJA` o `PENDIENTE`.
+- **Limpieza de opcionales y email del director (`presentation/router.py`, `domain/trabajo_final.py`)**: `api_editar_trabajo_final` usa `datos.model_fields_set` para limpiar `codirector_nombre`, `numero_resolucion` y `fecha_aprobacion_cpr` cuando se envían explícitamente como `null`, y `TrabajoFinal.__post_init__` recorta espacios en `director_email`. *Por qué:* al borrar campos opcionales desde el formulario CPR, el backend recibía `None` y conservaba el valor anterior.
+
+### Tests agregados y verificación
+- **Unitarios** (`apps/backend/tests/unitarios/`):
+  - `test_seminarios.py`: `test_seminario_normaliza_email_del_docente`.
+  - `test_modulo_c.py`: `test_semaforo_individual_rechaza_legajos_no_activos` y `test_editar_trabajo_final_limpia_opcionales_y_espacios`.
+  - Corrida verificada: `127 passed` (`pytest tests/unitarios`).
+- **Integración** (`apps/backend/tests/integracion/`, para correr con PostgreSQL/Docker mediante `docker compose exec backend pytest`):
+  - `test_seminarios_api.py`: `test_cargar_nota_recalcula_semaforo_y_uuid_invalido_da_404`.
+  - `test_graduacion.py`: `test_edicion_tfi_limpia_opcionales_y_semaforo_rechaza_no_activo`.
+
+---
+
 ## Quickstart — Levantá el entorno en 5 minutos
 
 > **Requisitos previos:** Git · Docker Desktop (no hace falta instalar Node, Python ni Postgres)

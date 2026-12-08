@@ -73,20 +73,37 @@ export default function TrabajoFinalCprScreen() {
             setError("Completá el título (mínimo 3 caracteres), el director y su email.");
             return;
         }
+        const fechaCpr = limpiarFecha ? "" : formulario.fecha_aprobacion_cpr.trim();
+        if (fechaCpr && !/^\d{4}-\d{2}-\d{2}$/.test(fechaCpr)) {
+            setError("La fecha de aprobación CPR debe tener el formato AAAA-MM-DD.");
+            return;
+        }
         const datos: TrabajoFinalDatos = {
             tipo: formulario.tipo,
             titulo: formulario.titulo.trim(),
             director_nombre: formulario.director_nombre.trim(),
             director_email: formulario.director_email.trim(),
             codirector_nombre: formulario.codirector_nombre.trim() || null,
-            fecha_aprobacion_cpr: formulario.fecha_aprobacion_cpr || null,
+            fecha_aprobacion_cpr: fechaCpr || null,
             numero_resolucion: formulario.numero_resolucion.trim() || null,
-            limpiar_fecha_cpr: limpiarFecha,
+            ...(actual ? {limpiar_fecha_cpr: limpiarFecha} : {}),
         };
         setGuardando(true);
         try {
-            if (actual) await editarTrabajoFinal(actual.id, datos);
-            else await registrarTrabajoFinal(legajoId, datos);
+            const guardado = actual
+                ? await editarTrabajoFinal(actual.id, datos)
+                : await registrarTrabajoFinal(legajoId, datos);
+            setActual(guardado);
+            setLimpiarFecha(false);
+            setFormulario({
+                tipo: guardado.tipo,
+                titulo: guardado.titulo,
+                director_nombre: guardado.director_nombre,
+                director_email: guardado.director_email,
+                codirector_nombre: guardado.codirector_nombre ?? "",
+                fecha_aprobacion_cpr: guardado.fecha_aprobacion_cpr ?? "",
+                numero_resolucion: guardado.numero_resolucion ?? "",
+            });
             setAviso(actual
                 ? "Trabajo final actualizado. Si cumple las condiciones, el backend recalculó la graduación."
                 : "Trabajo final registrado. Si tiene fecha CPR y no se adeudan seminarios, el legajo se graduó automáticamente.");

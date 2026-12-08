@@ -86,15 +86,17 @@ export default function DetalleLegajoScreen() {
     const [procesando, setProcesando] = useState(false);
 
     function cargar() {
+        setSemaforo(null);
+        setTrabajoFinal(null);
         detalleLegajo(id)
             .then((l) => {
                 setLegajo(l);
                 listarCarreras().then((c) => setCarrera(c.find((x) => x.id === l.carrera_id)?.nombre ?? ""));
                 if (l.estado === "ACTIVO" || l.estado === "GRADUADO") {
                     obtenerTrabajoFinal(id).then(setTrabajoFinal).catch(() => setTrabajoFinal(null));
-                    if (usuario?.rol === "COORDINADOR") {
-                        semaforoDeLegajo(id).then(setSemaforo).catch(() => setSemaforo(null));
-                    }
+                }
+                if (l.estado === "ACTIVO" && usuario?.rol === "COORDINADOR") {
+                    semaforoDeLegajo(id).then(setSemaforo).catch(() => setSemaforo(null));
                 }
             })
             .catch((e: ApiError) => (e.status === 401 ? router.replace("/login") : setError(e.message)));

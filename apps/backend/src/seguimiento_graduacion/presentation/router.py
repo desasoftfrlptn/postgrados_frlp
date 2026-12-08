@@ -31,7 +31,7 @@ from ..application.recalcular_semaforos import (
     restaurar_semaforo_automatico,
 )
 from ..domain.repo import FilaSeguimiento
-from ..domain.trabajo_final import ReglaTrabajoFinalViolada, TrabajoFinal
+from ..domain.trabajo_final import LegajoNoActivo, ReglaTrabajoFinalViolada, TrabajoFinal
 from ..infrastructure.exportador_excel import exportar_en_riesgo_a_excel
 from ..infrastructure.pg_repository import PostgresSeguimientoRepository, PostgresTrabajoFinalRepository
 from .schemas import (
@@ -153,6 +153,12 @@ async def api_editar_trabajo_final(
         notificador: NotificadorEmail = Depends(get_notificador),
 ):
     repo_trabajos = PostgresTrabajoFinalRepository(db)
+    enviados = datos.model_fields_set
+    codirector = "" if ("codirector_nombre" in enviados and datos.codirector_nombre is None) else datos.codirector_nombre
+    resolucion = "" if ("numero_resolucion" in enviados and datos.numero_resolucion is None) else datos.numero_resolucion
+    limpiar_fecha = datos.limpiar_fecha_cpr or (
+        "fecha_aprobacion_cpr" in enviados and datos.fecha_aprobacion_cpr is None
+    )
     try:
         trabajo = await editar_trabajo_final(
             trabajo_id,
@@ -161,10 +167,10 @@ async def api_editar_trabajo_final(
             titulo=datos.titulo,
             director_nombre=datos.director_nombre,
             director_email=datos.director_email,
-            codirector_nombre=datos.codirector_nombre,
+            codirector_nombre=codirector,
             fecha_aprobacion_cpr=datos.fecha_aprobacion_cpr,
-            numero_resolucion=datos.numero_resolucion,
-            limpiar_fecha_cpr=datos.limpiar_fecha_cpr,
+            numero_resolucion=resolucion,
+            limpiar_fecha_cpr=limpiar_fecha,
         )
         await graduar_con_trabajo_final(
             trabajo.legajo_id,
@@ -208,7 +214,7 @@ async def api_semaforo(
     try:
         fila = await recalcular_legajo(PostgresSeguimientoRepository(db), legajo_id)
         return _semaforo_response(fila)
-    except LegajoSinDatosAcademicos as exc:
+    except (LegajoSinDatosAcademicos, LegajoNoActivo) as exc:
         raise _error_dominio(exc)
 
 
@@ -234,7 +240,7 @@ async def api_verde_manual(
             else restaurar_semaforo_automatico(repo, legajo_id)
         )
         return _semaforo_response(fila)
-    except LegajoSinDatosAcademicos as exc:
+    except (LegajoSinDatosAcademicos, LegajoNoActivo) as exc:
         raise _error_dominio(exc)
 
 

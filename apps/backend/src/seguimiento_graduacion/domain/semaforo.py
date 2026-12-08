@@ -31,6 +31,7 @@ class DatosSemaforo:
     tiene_director_asignado: bool
     tiene_fecha_cpr: bool
     hoy: Optional[date] = None
+    estado: str = "ACTIVO"
 
 
 def calcular_semaforo(datos: DatosSemaforo) -> EstadoSemaforo:

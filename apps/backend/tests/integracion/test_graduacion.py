@@ -228,3 +228,31 @@ async def test_portal_cpr_lista_solo_legajos_activos(cliente, cabeceras, oferta,
     assert activo in ids
     assert pendiente not in ids
     assert all(f["estado"] == "ACTIVO" for f in r.json())
+
+
+async def test_edicion_tfi_limpia_opcionales_y_semaforo_rechaza_no_activo(cliente, cabeceras, oferta, inscribir):
+    _t, legajo_id = await legajo_activo(cliente, cabeceras, inscribir, dni="30000010")
+    r = await cliente.post(
+        f"/legajos/{legajo_id}/trabajo-final",
+        json={**DATOS_TFI, "codirector_nombre": "Luis Ruiz", "numero_resolucion": "CPR-09"},
+        headers=cabeceras["CPR"],
+    )
+    assert r.status_code == 201
+    trabajo_id = r.json()["id"]
+
+    r = await cliente.patch(
+        f"/trabajos-finales/{trabajo_id}",
+        json={"codirector_nombre": None, "numero_resolucion": None},
+        headers=cabeceras["CPR"],
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["codirector_nombre"] is None
+    assert r.json()["numero_resolucion"] is None
+
+    assert (await cliente.post(f"/legajos/{legajo_id}/graduar", headers=cabeceras["COORDINADOR"])).status_code == 200
+    assert (await cliente.get(f"/legajos/{legajo_id}/semaforo", headers=cabeceras["COORDINADOR"])).status_code == 422
+    assert (
+        await cliente.patch(
+            f"/legajos/{legajo_id}/semaforo/verde", json={"manual": True}, headers=cabeceras["COORDINADOR"]
+        )
+    ).status_code == 422
