@@ -31,7 +31,7 @@ from ..application.recalcular_semaforos import (
     restaurar_semaforo_automatico,
 )
 from ..domain.repo import FilaSeguimiento
-from ..domain.trabajo_final import ReglaTrabajoFinalViolada, TrabajoFinal
+from ..domain.trabajo_final import LegajoNoActivo, ReglaTrabajoFinalViolada, TrabajoFinal
 from ..infrastructure.exportador_excel import exportar_en_riesgo_a_excel
 from ..infrastructure.pg_repository import PostgresSeguimientoRepository, PostgresTrabajoFinalRepository
 from .schemas import (
@@ -214,7 +214,7 @@ async def api_semaforo(
     try:
         fila = await recalcular_legajo(PostgresSeguimientoRepository(db), legajo_id)
         return _semaforo_response(fila)
-    except LegajoSinDatosAcademicos as exc:
+    except (LegajoSinDatosAcademicos, LegajoNoActivo) as exc:
         raise _error_dominio(exc)
 
 
@@ -240,7 +240,7 @@ async def api_verde_manual(
             else restaurar_semaforo_automatico(repo, legajo_id)
         )
         return _semaforo_response(fila)
-    except LegajoSinDatosAcademicos as exc:
+    except (LegajoSinDatosAcademicos, LegajoNoActivo) as exc:
         raise _error_dominio(exc)
 
 
