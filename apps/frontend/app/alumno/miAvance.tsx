@@ -10,6 +10,7 @@ import {Link} from "expo-router";
 import {type CSSProperties} from "react";
 import {MarcoAlumno} from "../../src/components/portal/MarcoPortal";
 import {ApiError, AvanceAlumno, avanceAlumno} from "../../src/lib/api";
+import {isoAFecha} from "../../src/lib/formulario";
 import {obtenerTokenTramite} from "../../src/lib/sesion";
 
 const TABS = ["Resumen", "Seminarios", "TFI / Tesis", "Alertas"] as const;
@@ -59,7 +60,7 @@ export default function MiAvance() {
                     }}>
                         Para ver tu avance abrí el link de inscripción que te enviamos por email.
                         <div style={{marginTop: "12px", fontSize: "13px"}}>
-                            <Link href="/login" style={{color: "#1d6b59"}}>Ir al inicio</Link>
+                            <Link href="/" style={{color: "#1d6b59"}}>Ir al inicio</Link>
                         </div>
                     </div>
                 </div>
@@ -237,7 +238,9 @@ export default function MiAvance() {
                                                 </div>
                                                 <div>
                                                     <strong>Aprobación CPR:</strong>{" "}
-                                                    {avance.trabajo_final.fecha_aprobacion_cpr ?? "Pendiente"}
+                                                    {avance.trabajo_final.fecha_aprobacion_cpr
+                                                        ? isoAFecha(avance.trabajo_final.fecha_aprobacion_cpr)
+                                                        : "Pendiente"}
                                                 </div>
                                             </div>
                                         ) : (

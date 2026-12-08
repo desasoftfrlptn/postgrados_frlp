@@ -105,6 +105,13 @@ export default function SemáforoConduccionScreen() {
             {filas?.length === 0 ? (
                 <Tarjeta><Text style={{fontSize: 13, color: "#6b7280"}}>No hay legajos activos.</Text></Tarjeta>
             ) : null}
+            {filas && filas.length > 0 && visibles.length === 0 ? (
+                <Tarjeta>
+                    <Text style={{fontSize: 13, color: "#6b7280"}}>
+                        No hay legajos activos en estado {filtro}.
+                    </Text>
+                </Tarjeta>
+            ) : null}
 
             {visibles.map((fila) => (
                 <Tarjeta key={fila.legajo_id}>

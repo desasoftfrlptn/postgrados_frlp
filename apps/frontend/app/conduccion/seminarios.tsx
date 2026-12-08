@@ -61,17 +61,34 @@ export default function SeminariosConduccionScreen() {
             setError("Elegí una carrera.");
             return;
         }
+        const nombre = formulario.nombre.trim();
+        const codigo = formulario.codigo.trim();
+        const horasTexto = formulario.horas_catedra.trim();
+        const horas = Number(horasTexto);
+        const docenteEmail = formulario.docente_email.trim();
+        if (!nombre || !codigo) {
+            setError("Completá el nombre y el código del seminario.");
+            return;
+        }
+        if (!horasTexto || !Number.isInteger(horas) || horas < 0) {
+            setError("Las horas cátedra deben ser un número entero mayor o igual a 0.");
+            return;
+        }
+        if (docenteEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(docenteEmail)) {
+            setError("Ingresá un email de docente válido.");
+            return;
+        }
         setGuardando(true);
         setError(null);
         setAviso(null);
         try {
             await crearSeminario({
                 carrera_id: carreraId,
-                nombre: formulario.nombre.trim(),
-                codigo: formulario.codigo.trim(),
-                horas_catedra: Number(formulario.horas_catedra),
+                nombre,
+                codigo,
+                horas_catedra: horas,
                 es_obligatorio: obligatorio,
-                docente_email: formulario.docente_email.trim() || null,
+                docente_email: docenteEmail || null,
             });
             setAviso("Seminario creado.");
             setFormulario(VACIO);
@@ -166,18 +183,38 @@ export default function SeminariosConduccionScreen() {
             <View style={{flexDirection: "row", gap: 8, flexWrap: "wrap"}}>
                 <Pressable
                     onPress={() => setFiltro({})}
-                    style={[chip, filtro.carrera_id ? undefined : chipActivo]}
+                    style={[chip, !filtro.carrera_id && !filtro.solo_obligatorios ? chipActivo : undefined]}
                 >
-                    <Text style={[chipTexto, filtro.carrera_id ? undefined : chipTextoActivo]}>Todas</Text>
+                    <Text style={[chipTexto, !filtro.carrera_id && !filtro.solo_obligatorios ? chipTextoActivo : undefined]}>
+                        Todas
+                    </Text>
                 </Pressable>
                 <Pressable
-                    onPress={() => setFiltro({solo_obligatorios: true})}
+                    onPress={() => setFiltro((f) => ({
+                        ...f,
+                        solo_obligatorios: f.solo_obligatorios ? undefined : true,
+                    }))}
                     style={[chip, filtro.solo_obligatorios ? chipActivo : undefined]}
                 >
                     <Text style={[chipTexto, filtro.solo_obligatorios ? chipTextoActivo : undefined]}>
                         Solo obligatorios
                     </Text>
                 </Pressable>
+                {carreras.map((c) => {
+                    const activa = filtro.carrera_id === c.id;
+                    return (
+                        <Pressable
+                            key={c.id}
+                            onPress={() => setFiltro((f) => ({
+                                ...f,
+                                carrera_id: activa ? undefined : c.id,
+                            }))}
+                            style={[chip, activa ? chipActivo : undefined]}
+                        >
+                            <Text style={[chipTexto, activa ? chipTextoActivo : undefined]}>{c.nombre}</Text>
+                        </Pressable>
+                    );
+                })}
             </View>
 
             {seminarios === null ? <Text style={{color: "#6b7280", fontSize: 13}}>Cargando…</Text> : null}

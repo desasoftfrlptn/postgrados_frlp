@@ -153,6 +153,12 @@ async def api_editar_trabajo_final(
         notificador: NotificadorEmail = Depends(get_notificador),
 ):
     repo_trabajos = PostgresTrabajoFinalRepository(db)
+    enviados = datos.model_fields_set
+    codirector = "" if ("codirector_nombre" in enviados and datos.codirector_nombre is None) else datos.codirector_nombre
+    resolucion = "" if ("numero_resolucion" in enviados and datos.numero_resolucion is None) else datos.numero_resolucion
+    limpiar_fecha = datos.limpiar_fecha_cpr or (
+        "fecha_aprobacion_cpr" in enviados and datos.fecha_aprobacion_cpr is None
+    )
     try:
         trabajo = await editar_trabajo_final(
             trabajo_id,
@@ -161,10 +167,10 @@ async def api_editar_trabajo_final(
             titulo=datos.titulo,
             director_nombre=datos.director_nombre,
             director_email=datos.director_email,
-            codirector_nombre=datos.codirector_nombre,
+            codirector_nombre=codirector,
             fecha_aprobacion_cpr=datos.fecha_aprobacion_cpr,
-            numero_resolucion=datos.numero_resolucion,
-            limpiar_fecha_cpr=datos.limpiar_fecha_cpr,
+            numero_resolucion=resolucion,
+            limpiar_fecha_cpr=limpiar_fecha,
         )
         await graduar_con_trabajo_final(
             trabajo.legajo_id,

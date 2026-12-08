@@ -40,6 +40,7 @@ class TrabajoFinal:
                 raise ReglaTrabajoFinalViolada("El tipo debe ser TFI o TESIS") from error
         self.titulo = self.titulo.strip()
         self.director_nombre = self.director_nombre.strip()
+        self.director_email = self.director_email.strip()
         self.codirector_nombre = (self.codirector_nombre or "").strip() or None
         self.numero_resolucion = (self.numero_resolucion or "").strip() or None
         if len(self.titulo) < 3:

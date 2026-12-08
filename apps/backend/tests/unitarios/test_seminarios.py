@@ -76,6 +76,11 @@ def test_seminario_rechaza_codigo_vacio():
         _seminario(codigo="   ")
 
 
+def test_seminario_normaliza_email_del_docente():
+    assert _seminario(docente_email="  Docente@Fenix.TEST ").docente_email == "docente@fenix.test"
+    assert _seminario(docente_email="   ").docente_email is None
+
+
 # ── Progreso (insumo del semáforo) ───────────────────────────────────────────
 
 def test_adeudados_es_la_diferencia_con_cero_piso():
