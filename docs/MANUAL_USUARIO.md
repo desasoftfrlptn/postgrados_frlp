@@ -464,7 +464,9 @@ Cada vez que Coordinación cambia el estado de un legajo, el sistema le envía u
 
 Los demás cambios de estado no envían correo. Si el servidor de correo falla, el cambio de estado igual queda guardado.
 
-> En el entorno de desarrollo los correos no salen a Internet: se pueden ver en **MailHog** (`http://localhost:8025`).
+> Para probar el correo en desarrollo, abrí un legajo en borrador desde Coordinación y elegí **Enviar solicitud**. Al quedar pendiente, se envía la confirmación a la dirección registrada en el legajo. Con la configuración de MailHog, el mensaje aparece en `http://localhost:8025`.
+
+Para entregar a buzones reales, configurá en el `.env` el `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASSWORD` de tu proveedor SMTP y usá un `EMAIL_FROM` autorizado por ese proveedor. Usá `SMTP_SECURITY=starttls` si el proveedor indica STARTTLS (habitualmente puerto 587) o `SMTP_SECURITY=tls` si indica TLS implícito (habitualmente puerto 465). Si el correo incluye enlaces, configurá `FRONTEND_URL` con la URL que pueden abrir los destinatarios. Aplicá los cambios con `docker compose up -d backend`. Para ejecutar el backend fuera de Docker con MailHog, usá `SMTP_HOST=127.0.0.1` y `SMTP_PORT=1025`.
 
 > En la versión actual el alta crea el legajo en **Borrador**. El correo de **Pendiente** se envía recién cuando el legajo pasa a ese estado (ver la nota del capítulo 3).
 
