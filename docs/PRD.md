@@ -29,6 +29,8 @@ Presentamos el  **Product Requirements Document (PRD)** completo para el proyect
 
 **Alcance MVP:** Gestión completa de una cohorte (2026), incluyendo inscripción, seguimiento de asistencia/Notas para 3 seminarios, y reportes básicos de estado académico.
 
+**Alcance de este frente frontend:** solo el wizard de Ingresantes / inscripción pública. El login y la web principal autenticada quedan fuera de este entregable.
+
 ---
 
 ## 3. Contexto y Motivación (Business Case)
@@ -76,6 +78,8 @@ Presentamos el  **Product Requirements Document (PRD)** completo para el proyect
 - Upload y gestión de documentos PDF (DNI, Título, etc.) con validación de integridad.
 - Buscador por DNI/Apellido y listados filtrables por cohorte.
 
+**Referencia visual del wizard de Ingresantes:** el wizard implementado (`apps/frontend/app/wizard/`), descripto en el [manual de usuario](MANUAL_DE_USUARIO.md#6-referencia-de-pantallas-menús-y-botones). El flujo modela 4 pasos: Datos Personales, Contacto y Residencia, Antecedentes y Motivaciones, Documentación y Archivos.
+
 **Módulos de Especialización (Uno por equipo):**
 
 | ID | Módulo | Funcionalidades Incluidas |
@@ -88,8 +92,9 @@ Presentamos el  **Product Requirements Document (PRD)** completo para el proyect
 - **Integración:** No se conectará con sistemas institucionales legacy en esta versión (carga manual de actas).
 - **Firma Digital Certificada:** Se usa upload de PDF firmado en forma analógica escaneado.
 - **Pasarela de Pagos:** La gestión de pagos de matrícula permanece en sistema financiero externo.
-- **App Móvil Nativa:** Solo web responsive (mobile-first).
+- **App separada para este frente:** no se construye el login ni el portal autenticado; el wizard se implementa en Expo como base mobile-ready del primer prototipo.
 - **Multi-idioma:** Solo español.
+- **Front autenticado para este frente:** login y portal principal quedan a cargo de otro integrante/equipo.
 
 ---
 
@@ -193,14 +198,16 @@ Entonces [resultado esperado]
 
 | Tipo Carrera | Duración | Umbral Amarillo | Umbral Rojo |
 |--------------|----------|-----------------|-------------|
-| Especialización | 2 años (730 días) | 50% tiempo transcurrido + TFI no iniciado | 75% tiempo + adeuda >1 seminario |
+| Especialización | 2 años (730 días) | 50% tiempo transcurrido + TFI no iniciado | 75% tiempo + adeuda ≥1 seminario * |
 | Maestría | 3 años (1095 días) | 50% tiempo + Tesis sin director asignado | 80% tiempo + adeuda seminarios |
 | Doctorado | 5 años (1825 días) | 40% tiempo + sin avance de tesis registrado | 70% tiempo + sin fecha CPR |
 
 **Criterios de Aceptación:**
 1. **Dado** un estudiante de Especialización inscripto hace 400 días, **cuando** no tiene TFI registrado, **entonces** su indicador es 🟡 Amarillo.
 2. **Dado** el mismo estudiante a los 550 días, **cuando** aún no aprobó el seminario obligatorio "Metodología", **entonces** cambia a 🔴 Rojo y aparece en dashboard de alertas.
-3. **Dado** un estado Rojo, **cuando** el estudiante aprueba el seminario pendiente, **entonces** vuelve a 🟡 Amarillo (nunca verde automáticamente, solo manual por coordinador).
+3. **Dado** un estado Rojo, **cuando** el estudiante aprueba el seminario pendiente, **entonces** vuelve a 🟡 Amarillo (no vuelve a Verde automáticamente por esa sola acción: el Verde requiere estar dentro de los plazos o la asignación manual del coordinador, BR-008).
+
+\* Ajustado a `SRS.md` RF-GRAD-002, fuente de verdad: "adeuda ≥1 seminario". La versión anterior de este documento decía ">1". Ver `docs/adr/ADR-006-modulo-c-decisiones.md`.
 
 ---
 
@@ -438,7 +445,7 @@ Para considerar una funcionalidad como "completa" (Done), debe cumplir:
 - Estándar IEEE 830-1998 para especificación de requisitos.
 
 ### Anexo C: Mockups de Referencia
-*Nota: Los wireframes de interfaz se deberan encuentrar en el repositorio `/docs/mockups/` en formato Figma/PDF.*
+*Nota: Los mockups de referencia iniciales se quitaron del repositorio (la exportación de Figma Make no era trabajo propio del equipo). Las pantallas implementadas se describen en el [manual de usuario](MANUAL_DE_USUARIO.md#6-referencia-de-pantallas-menús-y-botones) (web/escritorio primero, mobile-ready después).*
 
 ---
 
