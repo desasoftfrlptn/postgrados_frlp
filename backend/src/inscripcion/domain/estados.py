@@ -2,6 +2,7 @@
 
 TRANSICIONES = {
     "COORDINADOR": {
+        "BORRADOR": {"PENDIENTE"},
         "PENDIENTE": {"EN_REVISION"},
         "EN_REVISION": {"OBSERVADO", "COMPLETADO", "RECHAZADO"},
         "COMPLETADO": {"ACTIVO"},
